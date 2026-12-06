@@ -9,6 +9,11 @@ import {
 import { computeFallbackCategories, renderCategoryChips } from './filters.js';
 import { createFacilityDetailModal } from './detailModal.js';
 import {
+  MAP_MODES,
+  normalizeMapMode,
+  createMapViewSwitcher,
+} from './viewSwitcher.js';
+import {
   renderFacilityPins,
   getCategoryPinMeta,
   getMarkerAccessibleName,
@@ -23,6 +28,7 @@ const SEARCH_DEBOUNCE_MS = 220;
 
 const state = {
   activeView: 'map',
+  mapMode: MAP_MODES.TWO_D,
   activeCategory: 'all',
   searchQuery: '',
   sheetExpanded: false,
@@ -35,6 +41,7 @@ const state = {
   pendingReportFacility: null,
   markersById: new Map(),
   mapController: null,
+  viewSwitcher: null,
   detailModal: null,
 };
 
@@ -68,6 +75,16 @@ function getElements() {
     coordsPill: document.getElementById('map-coords-pill'),
     mapToast: document.getElementById('map-toast'),
     mapFallback: document.getElementById('map-fallback'),
+    modeButtons: document.querySelectorAll('.mode-switch-btn[data-map-mode]'),
+    map2dStage: document.getElementById('map-2d-stage'),
+    map3dStage: document.getElementById('map-3d-stage'),
+    floorplan3dFrame: document.getElementById('floorplan-3d-frame'),
+    map3dLoading: document.getElementById('map-3d-loading'),
+    map3dFallback: document.getElementById('map-3d-fallback'),
+    map3dFallbackReason: document.getElementById('map-3d-fallback-reason'),
+    reload3dBtn: document.getElementById('btn-reload-3d'),
+    back2dBtn: document.getElementById('btn-3d-back-2d'),
+    fallbackBack2dBtn: document.getElementById('btn-3d-fallback-2d'),
     facilityModal: document.getElementById('facility-modal'),
     modalTitle: document.getElementById('modal-title'),
     modalHeaderMeta: document.getElementById('modal-header-meta'),
@@ -97,27 +114,28 @@ function updateCoordsReadout(els, viewport) {
 
 function updateConnectionPill(els) {
   if (!els.statusPill || !els.statusPillText) return;
-  if (!state.mapController) {
+  if (!state.mapController && state.mapMode === MAP_MODES.TWO_D) {
     els.statusPill.classList.add('is-fallback');
     els.statusPillText.textContent = 'Map Offline';
     return;
   }
+  const mapTag = state.mapMode === MAP_MODES.THREE_D ? '3D' : 'OSM';
   if (state.dataSource === 'api') {
     els.statusPill.classList.remove('is-fallback');
-    els.statusPillText.textContent = 'Live API · OSM';
+    els.statusPillText.textContent = `Live API · ${mapTag}`;
   } else {
     els.statusPill.classList.add('is-fallback');
-    els.statusPillText.textContent = 'Preview · OSM';
+    els.statusPillText.textContent = `Preview · ${mapTag}`;
   }
 }
 
-function syncFacilityQueryParam(facilityId) {
+function syncUrlQueryParam(key, value) {
   if (!window.history?.replaceState) return;
   const url = new URL(window.location.href);
-  if (facilityId != null && String(facilityId).trim() !== '') {
-    url.searchParams.set('facility', String(facilityId));
+  if (value != null && String(value).trim() !== '') {
+    url.searchParams.set(key, String(value));
   } else {
-    url.searchParams.delete('facility');
+    url.searchParams.delete(key);
   }
   window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
 }
@@ -200,7 +218,7 @@ async function openFacilityDetails(facilityOrId, els) {
   activeDetailController = controller;
   const detailSeq = ++latestDetailSeq;
 
-  syncFacilityQueryParam(facilityId);
+  syncUrlQueryParam('facility', facilityId);
   state.detailModal.openLoading(preview, facilityId);
 
   try {
@@ -452,6 +470,14 @@ function selectFacility(facilityId, els, { fromMarker = false } = {}) {
   state.selectedFacilityId = facilityId;
   renderFacilities(els);
 
+  if (state.mapMode === MAP_MODES.THREE_D && state.viewSwitcher) {
+    state.viewSwitcher.postTo3D({
+      type: 'select-facility',
+      facilityId,
+      facility: findFacilityById(facilityId),
+    });
+  }
+
   const marker = state.markersById.get(String(facilityId));
   if (!marker) return;
 
@@ -507,9 +533,46 @@ function switchView(viewName, els) {
     }
   });
 
-  if (viewName === 'map' && state.mapController) {
+  if (viewName === 'map' && state.mapMode === MAP_MODES.TWO_D && state.mapController) {
     window.requestAnimationFrame(() => state.mapController.invalidateSize());
   }
+}
+
+function initViewSwitcher(els) {
+  const switcher = createMapViewSwitcher({
+    modeButtons: els.modeButtons,
+    stage2d: els.map2dStage,
+    stage3d: els.map3dStage,
+    iframeEl: els.floorplan3dFrame,
+    loadingEl: els.map3dLoading,
+    fallbackEl: els.map3dFallback,
+    fallbackReasonEl: els.map3dFallbackReason,
+    reloadBtn: els.reload3dBtn,
+    back2dBtn: els.back2dBtn,
+    fallbackBack2dBtn: els.fallbackBack2dBtn,
+    floorplanUrl: FACILIMAP_CONFIG.floorplan3dUrl,
+    onModeChange: (nextMode) => {
+      state.mapMode = nextMode;
+      syncUrlQueryParam('mode', nextMode === MAP_MODES.THREE_D ? MAP_MODES.THREE_D : null);
+      updateConnectionPill(els);
+
+      if (nextMode === MAP_MODES.TWO_D && state.mapController) {
+        window.requestAnimationFrame(() => state.mapController.invalidateSize());
+      }
+    },
+    onFallback: (_reasonCode, message) => {
+      showMapToast(els, message || '3D view unavailable. Switched to 2D Leaflet backup.');
+    },
+  });
+
+  state.viewSwitcher = switcher;
+
+  const initialModeParam = new URLSearchParams(window.location.search).get('mode');
+  if (normalizeMapMode(initialModeParam) === MAP_MODES.THREE_D) {
+    switcher.setMode(MAP_MODES.THREE_D, { source: 'url' });
+  }
+
+  return switcher;
 }
 
 function bindEvents(els) {
@@ -600,6 +663,7 @@ function bindEvents(els) {
 function bootstrap() {
   const els = getElements();
   initCampusMap(els);
+  initViewSwitcher(els);
 
   state.detailModal = createFacilityDetailModal({
     modalEl: els.facilityModal,
@@ -609,6 +673,10 @@ function bootstrap() {
     footerEl: els.modalFooter,
     closeBtnEl: els.modalCloseBtn,
     onCenterMap: (facility) => {
+      if (state.mapMode !== MAP_MODES.TWO_D && state.viewSwitcher) {
+        state.viewSwitcher.setMode(MAP_MODES.TWO_D, { source: 'detail-center-map' });
+        state.mapController?.invalidateSize();
+      }
       const lat = Number(facility.latitude);
       const lng = Number(facility.longitude);
       if (state.mapController?.map && Number.isFinite(lat) && Number.isFinite(lng)) {
@@ -623,7 +691,7 @@ function bootstrap() {
     },
     onClose: () => {
       activeDetailController?.abort();
-      syncFacilityQueryParam(null);
+      syncUrlQueryParam('facility', null);
     },
   });
 
@@ -666,6 +734,8 @@ function bootstrap() {
     refreshCategories: () => loadCategoriesFromApi(els),
     refreshFacilities: () => loadFacilitiesFromApi(els),
     selectFacility: (id) => selectFacility(id, els),
+    setMapMode: (mode) => state.viewSwitcher?.setMode(mode, { source: 'api' }) ?? MAP_MODES.TWO_D,
+    getMapMode: () => state.viewSwitcher?.getMode() ?? state.mapMode,
     centerOnFcsit: () => state.mapController?.centerOnFcsit(),
     locateUser: () => state.mapController?.locateUser(),
     getViewport: () => state.mapController?.getViewport() ?? null,
@@ -673,6 +743,7 @@ function bootstrap() {
       ...state,
       markersById: undefined,
       mapController: undefined,
+      viewSwitcher: undefined,
       detailModal: undefined,
     }),
     switchView: (viewName) => switchView(viewName, els),

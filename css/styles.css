@@ -619,6 +619,117 @@ a:focus-visible {
   white-space: nowrap;
 }
 
+/* 2D / 3D View Switcher (T51) */
+.map-2d-stage,
+.map-3d-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.map-2d-stage[hidden],
+.map-3d-stage[hidden] {
+  display: none;
+}
+
+.map-mode-switcher {
+  position: absolute;
+  top: 16px;
+  left: 56px;
+  z-index: 660;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(8px);
+}
+
+.mode-switch-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.mode-switch-btn:hover {
+  color: var(--text-primary);
+}
+
+.mode-switch-btn.is-active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+.map-3d-stage {
+  background: #0f172a;
+}
+
+.floorplan-3d-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: #0f172a;
+}
+
+.map-3d-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 660;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.map-3d-open-link {
+  text-decoration: none;
+}
+
+.map-3d-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 655;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+}
+
+.map-3d-overlay[hidden] {
+  display: none;
+}
+
+.map-3d-overlay-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.map-3d-overlay-desc {
+  margin: 0;
+  max-width: 420px;
+  font-size: 0.88rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
 .map-legend {
   position: absolute;
   left: 12px;
@@ -1205,9 +1316,26 @@ a:focus-visible {
     height: auto;
   }
 
+  .map-mode-switcher {
+    top: 12px;
+    left: 12px;
+  }
+
+  .mode-switch-btn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.76rem;
+  }
+
   .map-toolbar {
     top: 12px;
     left: auto;
+    right: 12px;
+    gap: 6px;
+  }
+
+  .map-3d-actions {
+    top: 56px;
     right: 12px;
     gap: 6px;
   }

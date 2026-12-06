@@ -4,6 +4,7 @@
  */
 export const FACILIMAP_CONFIG = Object.freeze({
   apiBaseUrl: 'http://localhost:3000/api',
+  floorplan3dUrl: './3d-floorplan.html',
   campusLabel: 'FCSIT, Universiti Malaya',
   defaultCenter: Object.freeze([3.1282, 101.6506]), // FCSIT UM (T16)
   defaultZoom: 17,

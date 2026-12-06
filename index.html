@@ -148,61 +148,139 @@
 
       <!-- Interactive Map Stage -->
       <div class="map-stage">
-        <div id="map" class="map-canvas" role="region" aria-label="FCSIT Campus OpenStreetMap"></div>
-
-        <div id="map-fallback" class="map-fallback" hidden>
-          <p class="map-fallback-title">Map library could not load</p>
-          <p class="map-fallback-desc">Check network access to the Leaflet CDN / OpenStreetMap tiles and reload.</p>
-        </div>
-
-        <div class="map-toolbar" role="group" aria-label="Map navigation controls">
+        <div id="map-mode-switcher" class="map-mode-switcher" role="group" aria-label="Map view mode switcher">
           <button
-            id="btn-center-map"
-            class="map-control-btn"
+            id="btn-mode-2d"
+            class="mode-switch-btn is-active"
             type="button"
-            title="Center map on FCSIT UM (3.1282, 101.6506)"
-            aria-label="Center map on FCSIT"
+            data-map-mode="2d"
+            aria-pressed="true"
+            title="Switch to 2D OpenStreetMap (Leaflet backup)"
           >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="7" />
-              <circle cx="12" cy="12" r="2" fill="currentColor" />
-              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round" />
-            </svg>
-            <span>Center FCSIT</span>
+            2D Map
           </button>
-
           <button
-            id="btn-locate-me"
-            class="map-control-btn"
+            id="btn-mode-3d"
+            class="mode-switch-btn"
             type="button"
-            title="Use my GPS location"
-            aria-label="Locate me"
+            data-map-mode="3d"
+            aria-pressed="false"
+            title="Switch to interactive 3D FCSIT Floorplan"
           >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <polygon points="3 11 22 2 13 21 11 13 3 11" stroke-linejoin="round" />
-            </svg>
-            <span class="map-btn-label">My Location</span>
+            3D Floorplan
           </button>
         </div>
 
-        <div id="map-coords-pill" class="map-coords-pill" aria-live="polite">3.1282, 101.6506 · Z17</div>
-        <div id="map-legend" class="map-legend" aria-label="Facility Category Pin Legend">
-          <div class="legend-title">Pin Legend (T07)</div>
-          <div class="legend-items">
-            <span class="legend-item">
-              <span class="legend-dot legend-dot-motorcycle" aria-hidden="true"></span>
-              Motorcycle Parking
-            </span>
-            <span class="legend-item">
-              <span class="legend-dot legend-dot-water" aria-hidden="true"></span>
-              Water Dispenser
-            </span>
-            <span class="legend-item">
-              <span class="legend-dot legend-dot-toilet" aria-hidden="true"></span>
-              Toilet
-            </span>
+        <div id="map-2d-stage" class="map-2d-stage">
+          <div id="map" class="map-canvas" role="region" aria-label="FCSIT Campus OpenStreetMap"></div>
+
+          <div id="map-fallback" class="map-fallback" hidden>
+            <p class="map-fallback-title">Map library could not load</p>
+            <p class="map-fallback-desc">Check network access to the Leaflet CDN / OpenStreetMap tiles and reload.</p>
+          </div>
+
+          <div class="map-toolbar" role="group" aria-label="Map navigation controls">
+            <button
+              id="btn-center-map"
+              class="map-control-btn"
+              type="button"
+              title="Center map on FCSIT UM (3.1282, 101.6506)"
+              aria-label="Center map on FCSIT"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="7" />
+                <circle cx="12" cy="12" r="2" fill="currentColor" />
+                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round" />
+              </svg>
+              <span>Center FCSIT</span>
+            </button>
+
+            <button
+              id="btn-locate-me"
+              class="map-control-btn"
+              type="button"
+              title="Use my GPS location"
+              aria-label="Locate me"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polygon points="3 11 22 2 13 21 11 13 3 11" stroke-linejoin="round" />
+              </svg>
+              <span class="map-btn-label">My Location</span>
+            </button>
+          </div>
+
+          <div id="map-coords-pill" class="map-coords-pill" aria-live="polite">3.1282, 101.6506 · Z17</div>
+          <div id="map-legend" class="map-legend" aria-label="Facility Category Pin Legend">
+            <div class="legend-title">Pin Legend (T07)</div>
+            <div class="legend-items">
+              <span class="legend-item">
+                <span class="legend-dot legend-dot-motorcycle" aria-hidden="true"></span>
+                Motorcycle Parking
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot legend-dot-water" aria-hidden="true"></span>
+                Water Dispenser
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot legend-dot-toilet" aria-hidden="true"></span>
+                Toilet
+              </span>
+            </div>
           </div>
         </div>
+
+        <div id="map-3d-stage" class="map-3d-stage" hidden>
+          <div class="map-3d-actions" role="group" aria-label="3D Floorplan actions">
+            <button
+              id="btn-reload-3d"
+              class="map-control-btn"
+              type="button"
+              title="Reload 3D Floorplan view"
+            >
+              Reload 3D
+            </button>
+            <a
+              class="map-control-btn map-3d-open-link"
+              href="./3d-floorplan.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open 3D Floorplan in a standalone tab"
+            >
+              Full Tab
+            </a>
+            <button
+              id="btn-3d-back-2d"
+              class="map-control-btn"
+              type="button"
+              title="Return to 2D Leaflet Map backup"
+            >
+              Back to 2D
+            </button>
+          </div>
+
+          <iframe
+            id="floorplan-3d-frame"
+            class="floorplan-3d-frame"
+            title="FaciliMap FCSIT 3D Floorplan"
+            loading="lazy"
+          ></iframe>
+
+          <div id="map-3d-loading" class="map-3d-overlay" hidden>
+            <p class="map-3d-overlay-title">Loading 3D Floorplan...</p>
+            <p class="map-3d-overlay-desc">Initializing interactive Three.js campus model for FCSIT.</p>
+          </div>
+
+          <div id="map-3d-fallback" class="map-3d-overlay" hidden>
+            <p class="map-3d-overlay-title">3D Floorplan Unavailable</p>
+            <p id="map-3d-fallback-reason" class="map-3d-overlay-desc">
+              WebGL or the 3D scene could not be initialized. Use the 2D Leaflet Map backup instead.
+            </p>
+            <button id="btn-3d-fallback-2d" class="primary-btn" type="button">
+              Switch to 2D Map Backup
+            </button>
+          </div>
+        </div>
+
         <div id="map-toast" class="map-toast" role="status" aria-live="polite" hidden></div>
 
         <button

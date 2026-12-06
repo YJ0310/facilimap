@@ -1,7 +1,13 @@
 import { FACILIMAP_CONFIG } from './config.js';
 import { createCampusMap } from './map.js';
-import { fetchCategories, fetchFacilities, sanitizeSearchQuery } from './api.js';
+import {
+  fetchCategories,
+  fetchFacilities,
+  fetchFacilityById,
+  sanitizeSearchQuery,
+} from './api.js';
 import { computeFallbackCategories, renderCategoryChips } from './filters.js';
+import { createFacilityDetailModal } from './detailModal.js';
 import {
   renderFacilityPins,
   getCategoryPinMeta,
@@ -26,14 +32,18 @@ const state = {
   dataSource: 'preview', // 'api' | 'preview'
   isLoading: false,
   selectedFacilityId: null,
+  pendingReportFacility: null,
   markersById: new Map(),
   mapController: null,
+  detailModal: null,
 };
 
 let toastTimer = null;
 let searchDebounceTimer = null;
 let activeSearchController = null;
+let activeDetailController = null;
 let latestRequestSeq = 0;
+let latestDetailSeq = 0;
 
 function getElements() {
   return {
@@ -60,8 +70,11 @@ function getElements() {
     mapFallback: document.getElementById('map-fallback'),
     facilityModal: document.getElementById('facility-modal'),
     modalTitle: document.getElementById('modal-title'),
+    modalHeaderMeta: document.getElementById('modal-header-meta'),
     modalBody: document.getElementById('modal-body'),
+    modalFooter: document.getElementById('modal-footer'),
     modalCloseBtn: document.getElementById('modal-close-btn'),
+    reportContextBanner: document.getElementById('report-context-banner'),
     statusPill: document.getElementById('status-pill'),
     statusPillText: document.getElementById('status-pill-text'),
   };
@@ -96,6 +109,17 @@ function updateConnectionPill(els) {
     els.statusPill.classList.add('is-fallback');
     els.statusPillText.textContent = 'Preview · OSM';
   }
+}
+
+function syncFacilityQueryParam(facilityId) {
+  if (!window.history?.replaceState) return;
+  const url = new URL(window.location.href);
+  if (facilityId != null && String(facilityId).trim() !== '') {
+    url.searchParams.set('facility', String(facilityId));
+  } else {
+    url.searchParams.delete('facility');
+  }
+  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 function getActiveCategoryLabel() {
@@ -136,28 +160,77 @@ function getVisibleFacilities() {
   });
 }
 
-function openFacilityModal(facility, els) {
-  if (!els.facilityModal || !els.modalTitle || !els.modalBody) return;
-  const meta = getCategoryPinMeta(facility.icon_key);
-  const statusText = formatStatusLabel(facility.status);
-  const statusClass = getStatusBadgeClass(facility.status);
-  els.modalTitle.textContent = getMarkerAccessibleName(facility);
-  els.modalBody.innerHTML = `
-    <div class="facility-popup-badges" style="margin-bottom:14px;">
-      <span class="cat-pill" style="background:${meta.bgTint};border-color:${meta.borderTint};color:${meta.textColor};">
-        ${escapeHtml(facility.category_name || meta.label)} (${escapeHtml(meta.icon_key)})
-      </span>
-      <span class="state-pill ${statusClass}">${escapeHtml(statusText)}</span>
-    </div>
-    <div class="facility-popup-meta" style="gap:8px;font-size:0.88rem;">
-      <div><strong>Building:</strong> ${escapeHtml(facility.building || 'FCSIT')}</div>
-      <div><strong>Floor:</strong> ${escapeHtml(facility.floor || 'Ground')}</div>
-      <div><strong>Opening Hours:</strong> ${escapeHtml(facility.opening_hours || '07:00 – 22:00')}</div>
-      <div><strong>Coordinates:</strong> ${Number(facility.latitude).toFixed(5)}, ${Number(facility.longitude).toFixed(5)}</div>
-      <div><strong>Last Verified:</strong> ${escapeHtml(facility.last_verified_at || 'Pending')}</div>
-    </div>
-  `;
-  els.facilityModal.hidden = false;
+function findFacilityById(facilityId) {
+  const targetId = String(facilityId ?? '');
+  return (
+    state.facilities.find((item) => String(item.facility_id) === targetId) ??
+    SAMPLE_FCSIT_FACILITIES.find((item) => String(item.facility_id) === targetId) ??
+    null
+  );
+}
+
+function updateReportContextBanner(els) {
+  if (!els.reportContextBanner) return;
+  const target = state.pendingReportFacility;
+  if (!target) {
+    els.reportContextBanner.hidden = true;
+    els.reportContextBanner.textContent = '';
+    return;
+  }
+  const lat = Number(target.latitude);
+  const lng = Number(target.longitude);
+  const coords = Number.isFinite(lat) && Number.isFinite(lng)
+    ? ` (${lat.toFixed(4)}, ${lng.toFixed(4)})`
+    : '';
+  els.reportContextBanner.textContent = `Pre-filled Facility #${target.facility_id}: ${getMarkerAccessibleName(target)}${coords}`;
+  els.reportContextBanner.hidden = false;
+}
+
+async function openFacilityDetails(facilityOrId, els) {
+  if (!state.detailModal) return;
+
+  const isObj = typeof facilityOrId === 'object' && facilityOrId !== null;
+  const facilityId = isObj ? facilityOrId.facility_id : facilityOrId;
+  const preview = isObj ? facilityOrId : findFacilityById(facilityId);
+
+  if (activeDetailController) {
+    activeDetailController.abort();
+  }
+  const controller = new AbortController();
+  activeDetailController = controller;
+  const detailSeq = ++latestDetailSeq;
+
+  syncFacilityQueryParam(facilityId);
+  state.detailModal.openLoading(preview, facilityId);
+
+  try {
+    const fresh = await fetchFacilityById({
+      baseUrl: FACILIMAP_CONFIG.apiBaseUrl,
+      facilityId,
+      signal: controller.signal,
+    });
+    if (detailSeq !== latestDetailSeq) return;
+    state.detailModal.render(fresh);
+  } catch (error) {
+    if (error?.name === 'AbortError' || detailSeq !== latestDetailSeq) return;
+
+    if (error?.status === 404 || error?.status === 400) {
+      state.detailModal.renderError(error.message);
+      return;
+    }
+
+    if (preview) {
+      state.detailModal.render(preview, {
+        notice: 'Showing cached preview (live backend API unavailable).',
+      });
+    } else {
+      state.detailModal.renderError(error?.message || 'Unable to load facility details.');
+    }
+  } finally {
+    if (detailSeq === latestDetailSeq) {
+      activeDetailController = null;
+    }
+  }
 }
 
 function renderFacilityCards(visible, els) {
@@ -181,8 +254,9 @@ function renderFacilityCards(visible, els) {
     const isSelected =
       state.selectedFacilityId != null && String(facility.facility_id) === String(state.selectedFacilityId);
 
-    const card = document.createElement('button');
-    card.type = 'button';
+    const card = document.createElement('div');
+    card.role = 'button';
+    card.tabIndex = 0;
     card.className = `facility-card${isSelected ? ' is-selected' : ''}`;
     card.dataset.facilityId = String(facility.facility_id);
 
@@ -202,11 +276,25 @@ function renderFacilityCards(visible, els) {
       </div>
       <div class="facility-card-meta">
         <span>${locationHtml}</span>
-        <span>${escapeHtml(facility.opening_hours || '07:00 – 22:00')} · Verified ${escapeHtml(facility.last_verified_at || 'Pending')}</span>
+        <span>${escapeHtml(facility.opening_hours || '07:00 – 22:00')} &middot; Verified ${escapeHtml(facility.last_verified_at || 'Pending')}</span>
+      </div>
+      <div class="facility-card-foot">
+        <button type="button" class="card-details-link">View Details &rarr;</button>
       </div>
     `;
 
     card.addEventListener('click', () => selectFacility(facility.facility_id, els));
+    card.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectFacility(facility.facility_id, els);
+      }
+    });
+    card.querySelector('.card-details-link')?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openFacilityDetails(facility, els);
+    });
+
     fragment.appendChild(card);
   });
 
@@ -273,7 +361,7 @@ function renderFacilities(els) {
     state.markersById = renderFacilityPins(state.mapController.facilityLayer, visible, {
       selectedFacilityId: state.selectedFacilityId,
       onSelect: (id, meta) => selectFacility(id, els, meta),
-      onOpenDetails: (facility) => openFacilityModal(facility, els),
+      onOpenDetails: (facility) => openFacilityDetails(facility, els),
     });
   }
 }
@@ -492,15 +580,9 @@ function bindEvents(els) {
     });
   }
 
-  if (els.modalCloseBtn && els.facilityModal) {
-    els.modalCloseBtn.addEventListener('click', () => {
-      els.facilityModal.hidden = true;
-    });
-  }
-
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && els.facilityModal && !els.facilityModal.hidden) {
-      els.facilityModal.hidden = true;
+      state.detailModal?.close();
       return;
     }
     if (
@@ -518,11 +600,43 @@ function bindEvents(els) {
 function bootstrap() {
   const els = getElements();
   initCampusMap(els);
+
+  state.detailModal = createFacilityDetailModal({
+    modalEl: els.facilityModal,
+    titleEl: els.modalTitle,
+    headerMetaEl: els.modalHeaderMeta,
+    bodyEl: els.modalBody,
+    footerEl: els.modalFooter,
+    closeBtnEl: els.modalCloseBtn,
+    onCenterMap: (facility) => {
+      const lat = Number(facility.latitude);
+      const lng = Number(facility.longitude);
+      if (state.mapController?.map && Number.isFinite(lat) && Number.isFinite(lng)) {
+        state.mapController.map.setView([lat, lng], 18, { animate: true });
+      }
+      selectFacility(facility.facility_id, els, { fromMarker: true });
+    },
+    onReportIssue: (facility) => {
+      state.pendingReportFacility = facility;
+      updateReportContextBanner(els);
+      switchView('report', els);
+    },
+    onClose: () => {
+      activeDetailController?.abort();
+      syncFacilityQueryParam(null);
+    },
+  });
+
   bindEvents(els);
   renderChips(els);
   renderFacilities(els);
   loadCategoriesFromApi(els);
   loadFacilitiesFromApi(els);
+
+  const deepLinkedFacilityId = new URLSearchParams(window.location.search).get('facility');
+  if (deepLinkedFacilityId) {
+    openFacilityDetails(deepLinkedFacilityId, els);
+  }
 
   window.FaciliMapApp = {
     config: FACILIMAP_CONFIG,
@@ -547,6 +661,8 @@ function bootstrap() {
       if (els.searchInput) els.searchInput.value = state.searchQuery;
       scheduleFacilitySearch(els, { immediate: true });
     },
+    openFacilityDetails: (idOrFacility) => openFacilityDetails(idOrFacility, els),
+    closeFacilityDetails: () => state.detailModal?.close(),
     refreshCategories: () => loadCategoriesFromApi(els),
     refreshFacilities: () => loadFacilitiesFromApi(els),
     selectFacility: (id) => selectFacility(id, els),
@@ -557,6 +673,7 @@ function bootstrap() {
       ...state,
       markersById: undefined,
       mapController: undefined,
+      detailModal: undefined,
     }),
     switchView: (viewName) => switchView(viewName, els),
   };

@@ -223,6 +223,7 @@
       <div class="placeholder-card">
         <span class="placeholder-badge">Upcoming · T36 &amp; T37</span>
         <h1>Report a Facility Issue</h1>
+        <div id="report-context-banner" class="report-context-banner" hidden></div>
         <p>The interactive report form, draggable issue pin, photo attachment, and PDPA consent box will be implemented here.</p>
         <button type="button" class="btn btn-primary" data-view-target="map">&larr; Back to Map</button>
       </div>
@@ -249,16 +250,20 @@
     </section>
   </main>
 
-  <!-- Screen 2 Shell: Facility Detail Modal (T26) -->
+  <!-- Screen 2: Facility Detail Modal / Mobile Sheet (T26) -->
   <div id="facility-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="modal-title">Facility Details</h2>
+        <div class="modal-title-group">
+          <h2 id="modal-title">Facility Details</h2>
+          <div id="modal-header-meta" class="modal-header-meta"></div>
+        </div>
         <button id="modal-close-btn" class="icon-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div id="modal-body" class="modal-body">
-        <p>Facility detail content will be populated in T26.</p>
+        <p>Loading facility details...</p>
       </div>
+      <div id="modal-footer" class="modal-footer"></div>
     </div>
   </div>
 

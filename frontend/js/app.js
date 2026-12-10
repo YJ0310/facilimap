@@ -8,6 +8,7 @@ import {
 } from './api.js';
 import { computeFallbackCategories, renderCategoryChips } from './filters.js';
 import { createFacilityDetailModal } from './detailModal.js';
+import { createAdminDashboard } from './admin.js';
 import {
   MAP_MODES,
   normalizeMapMode,
@@ -43,6 +44,7 @@ const state = {
   mapController: null,
   viewSwitcher: null,
   detailModal: null,
+  adminDashboard: null,
 };
 
 let toastTimer = null;
@@ -85,6 +87,58 @@ function getElements() {
     reload3dBtn: document.getElementById('btn-reload-3d'),
     back2dBtn: document.getElementById('btn-3d-back-2d'),
     fallbackBack2dBtn: document.getElementById('btn-3d-fallback-2d'),
+    admin: {
+      userBadge: document.getElementById('admin-user-badge'),
+      openLoginBtn: document.getElementById('btn-admin-open-login'),
+      logoutBtn: document.getElementById('btn-admin-logout'),
+      authGate: document.getElementById('admin-auth-gate'),
+      gateLoginBtn: document.getElementById('btn-admin-gate-login'),
+      workspace: document.getElementById('admin-workspace'),
+      feedbackBanner: document.getElementById('admin-feedback-banner'),
+      kpiTotal: document.getElementById('kpi-total'),
+      kpiOperational: document.getElementById('kpi-operational'),
+      kpiMaintenance: document.getElementById('kpi-maintenance'),
+      kpiInactive: document.getElementById('kpi-inactive'),
+      subTabButtons: document.querySelectorAll('.admin-subtab-btn[data-admin-tab]'),
+      facilitiesPanel: document.getElementById('admin-panel-facilities'),
+      queuePanel: document.getElementById('admin-panel-queue'),
+      searchInput: document.getElementById('admin-search-input'),
+      filterCategory: document.getElementById('admin-filter-category'),
+      filterStatus: document.getElementById('admin-filter-status'),
+      refreshBtn: document.getElementById('btn-admin-refresh'),
+      addFacilityBtn: document.getElementById('btn-admin-add-facility'),
+      tableBody: document.getElementById('admin-facilities-tbody'),
+      tableEmpty: document.getElementById('admin-table-empty'),
+      loginModal: document.getElementById('admin-login-modal'),
+      loginForm: document.getElementById('admin-login-form'),
+      loginError: document.getElementById('admin-login-error'),
+      loginEmail: document.getElementById('admin-login-email'),
+      loginPassword: document.getElementById('admin-login-password'),
+      loginCloseBtn: document.getElementById('admin-login-close-btn'),
+      loginCancelBtn: document.getElementById('admin-login-cancel-btn'),
+      loginSubmitBtn: document.getElementById('admin-login-submit-btn'),
+      facilityModal: document.getElementById('admin-facility-modal'),
+      facilityModalTitle: document.getElementById('admin-facility-modal-title'),
+      facilityForm: document.getElementById('admin-facility-form'),
+      facilityError: document.getElementById('admin-facility-error'),
+      fieldName: document.getElementById('admin-field-name'),
+      fieldCategoryId: document.getElementById('admin-field-category'),
+      fieldStatus: document.getElementById('admin-field-status'),
+      fieldBuilding: document.getElementById('admin-field-building'),
+      fieldFloor: document.getElementById('admin-field-floor'),
+      fieldLat: document.getElementById('admin-field-lat'),
+      fieldLng: document.getElementById('admin-field-lng'),
+      fieldHours: document.getElementById('admin-field-hours'),
+      facilityCloseBtn: document.getElementById('admin-facility-close-btn'),
+      facilityCancelBtn: document.getElementById('admin-facility-cancel-btn'),
+      facilitySubmitBtn: document.getElementById('admin-facility-submit-btn'),
+      deleteModal: document.getElementById('admin-delete-modal'),
+      deleteError: document.getElementById('admin-delete-error'),
+      deleteTargetLabel: document.getElementById('admin-delete-target'),
+      deleteCloseBtn: document.getElementById('admin-delete-close-btn'),
+      deleteCancelBtn: document.getElementById('admin-delete-cancel-btn'),
+      confirmDeleteBtn: document.getElementById('btn-confirm-delete-facility'),
+    },
     facilityModal: document.getElementById('facility-modal'),
     modalTitle: document.getElementById('modal-title'),
     modalHeaderMeta: document.getElementById('modal-header-meta'),
@@ -536,6 +590,10 @@ function switchView(viewName, els) {
   if (viewName === 'map' && state.mapMode === MAP_MODES.TWO_D && state.mapController) {
     window.requestAnimationFrame(() => state.mapController.invalidateSize());
   }
+
+  if (viewName === 'admin') {
+    state.adminDashboard?.activate();
+  }
 }
 
 function initViewSwitcher(els) {
@@ -644,9 +702,14 @@ function bindEvents(els) {
   }
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && els.facilityModal && !els.facilityModal.hidden) {
-      state.detailModal?.close();
-      return;
+    if (event.key === 'Escape') {
+      if (state.adminDashboard?.closeTopModal()) {
+        return;
+      }
+      if (els.facilityModal && !els.facilityModal.hidden) {
+        state.detailModal?.close();
+        return;
+      }
     }
     if (
       event.key === '/' &&
@@ -695,6 +758,17 @@ function bootstrap() {
     },
   });
 
+  state.adminDashboard = createAdminDashboard({
+    els: els.admin,
+    apiBaseUrl: FACILIMAP_CONFIG.apiBaseUrl,
+    getCategories: () => state.categories,
+    getFallbackFacilities: () => SAMPLE_FCSIT_FACILITIES,
+    defaultCenter: FACILIMAP_CONFIG.defaultCenter,
+    onFacilitiesMutated: async () => {
+      await Promise.all([loadCategoriesFromApi(els), loadFacilitiesFromApi(els)]);
+    },
+  });
+
   bindEvents(els);
   renderChips(els);
   renderFacilities(els);
@@ -731,6 +805,11 @@ function bootstrap() {
     },
     openFacilityDetails: (idOrFacility) => openFacilityDetails(idOrFacility, els),
     closeFacilityDetails: () => state.detailModal?.close(),
+    openAdminLogin: () => {
+      switchView('admin', els);
+      state.adminDashboard?.openLoginModal();
+    },
+    getAdminState: () => state.adminDashboard?.getState() ?? null,
     refreshCategories: () => loadCategoriesFromApi(els),
     refreshFacilities: () => loadFacilitiesFromApi(els),
     selectFacility: (id) => selectFacility(id, els),
@@ -745,6 +824,7 @@ function bootstrap() {
       mapController: undefined,
       viewSwitcher: undefined,
       detailModal: undefined,
+      adminDashboard: undefined,
     }),
     switchView: (viewName) => switchView(viewName, els),
   };

@@ -1,9 +1,89 @@
 /**
- * FaciliMap Frontend API Client (T18)
- * Connects to T14 (GET /api/facilities) and T15 (GET /api/categories).
+ * FaciliMap Frontend API Client (T18 / T26 / T27)
+ * Connects to T14/T15/T21 public APIs and T25/T22/T23/T24 Admin Auth & CRUD APIs.
  */
 
 export const MAX_SEARCH_QUERY_LENGTH = 200;
+export const ADMIN_FACILITY_STATUSES = Object.freeze(['operational', 'maintenance', 'inactive']);
+const CONTROL_CHAR_REGEX = /[\u0000-\u001F\u007F]/;
+
+function normalizeBaseUrl(baseUrl) {
+  return String(baseUrl ?? '').replace(/\/+$/, '');
+}
+
+function validateFacilityId(facilityId) {
+  const idText = String(facilityId ?? '').trim();
+  const idNum = Number(idText);
+  if (!/^[1-9]\d*$/.test(idText) || !Number.isSafeInteger(idNum)) {
+    throw new Error('facilityId must be a positive safe integer without leading zeros.');
+  }
+  return idText;
+}
+
+function requireAuthToken(token) {
+  const clean = typeof token === 'string' ? token.trim() : '';
+  if (!clean) {
+    const error = new Error('Admin authentication token is required.');
+    error.status = 401;
+    throw error;
+  }
+  return clean;
+}
+
+async function parseJsonSafe(response) {
+  if (!response || response.status === 204) {
+    return null;
+  }
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+function createApiError(response, payload, fallbackMessage) {
+  const retryAfterRaw = response?.headers?.get?.('Retry-After');
+  const retryAfterNum = retryAfterRaw ? Number(retryAfterRaw) : NaN;
+  let message =
+    payload && typeof payload.error === 'string' && payload.error.trim()
+      ? payload.error
+      : `${fallbackMessage} (${response?.status ?? 'error'})`;
+
+  if (response?.status === 429 && retryAfterRaw && !message.toLowerCase().includes('retry')) {
+    message = `${message} Retry after ${retryAfterRaw}s.`;
+  }
+
+  const error = new Error(message);
+  error.status = response?.status;
+  if (Number.isFinite(retryAfterNum) && retryAfterNum > 0) {
+    error.retryAfter = retryAfterNum;
+  } else if (retryAfterRaw) {
+    error.retryAfter = retryAfterRaw;
+  }
+  return error;
+}
+
+async function requestJson(url, { method = 'GET', token = '', body, signal, fallbackMessage } = {}) {
+  const headers = { Accept: 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${requireAuthToken(token)}`;
+  }
+
+  const init = { method, headers, signal };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(body);
+  }
+
+  const response = await fetch(url, init);
+  const payload = await parseJsonSafe(response);
+
+  if (!response.ok) {
+    throw createApiError(response, payload, fallbackMessage || 'Request failed');
+  }
+
+  return payload;
+}
 
 export function sanitizeSearchQuery(query) {
   return String(query ?? '')
@@ -13,7 +93,7 @@ export function sanitizeSearchQuery(query) {
 }
 
 export function buildFacilitiesUrl(baseUrl, { q = '', category = 'all', status = 'all' } = {}) {
-  const normalizedBase = String(baseUrl ?? '').replace(/\/+$/, '');
+  const normalizedBase = normalizeBaseUrl(baseUrl);
   const params = new URLSearchParams();
 
   const cleanQ = sanitizeSearchQuery(q);
@@ -43,27 +123,10 @@ export async function fetchFacilities({
   signal,
 } = {}) {
   const url = buildFacilitiesUrl(baseUrl, { q, category, status });
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
+  const payload = await requestJson(url, {
     signal,
+    fallbackMessage: 'Failed to fetch facilities',
   });
-
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
-
-  if (!response.ok) {
-    const message = payload && typeof payload.error === 'string'
-      ? payload.error
-      : `Failed to fetch facilities (${response.status})`;
-    const error = new Error(message);
-    error.status = response.status;
-    throw error;
-  }
 
   if (!Array.isArray(payload)) {
     throw new Error('Unexpected response format from /api/facilities');
@@ -73,33 +136,15 @@ export async function fetchFacilities({
 }
 
 export function buildCategoriesUrl(baseUrl) {
-  const normalizedBase = String(baseUrl ?? '').replace(/\/+$/, '');
-  return `${normalizedBase}/categories`;
+  return `${normalizeBaseUrl(baseUrl)}/categories`;
 }
 
 export async function fetchCategories({ baseUrl, signal } = {}) {
   const url = buildCategoriesUrl(baseUrl);
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
+  const payload = await requestJson(url, {
     signal,
+    fallbackMessage: 'Failed to fetch categories',
   });
-
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
-
-  if (!response.ok) {
-    const message = payload && typeof payload.error === 'string'
-      ? payload.error
-      : `Failed to fetch categories (${response.status})`;
-    const error = new Error(message);
-    error.status = response.status;
-    throw error;
-  }
 
   if (!Array.isArray(payload)) {
     throw new Error('Unexpected response format from /api/categories');
@@ -109,42 +154,203 @@ export async function fetchCategories({ baseUrl, signal } = {}) {
 }
 
 export function buildFacilityDetailUrl(baseUrl, facilityId) {
-  const idText = String(facilityId ?? '').trim();
-  const idNum = Number(idText);
-  if (!/^[1-9]\d*$/.test(idText) || !Number.isSafeInteger(idNum)) {
-    throw new Error('facilityId must be a positive safe integer without leading zeros.');
-  }
-  const normalizedBase = String(baseUrl ?? '').replace(/\/+$/, '');
-  return `${normalizedBase}/facilities/${idText}`;
+  const idText = validateFacilityId(facilityId);
+  return `${normalizeBaseUrl(baseUrl)}/facilities/${idText}`;
 }
 
 export async function fetchFacilityById({ baseUrl, facilityId, signal } = {}) {
   const url = buildFacilityDetailUrl(baseUrl, facilityId);
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
+  const payload = await requestJson(url, {
     signal,
+    fallbackMessage: 'Failed to fetch facility',
   });
-
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
-
-  if (!response.ok) {
-    const message = payload && typeof payload.error === 'string'
-      ? payload.error
-      : `Failed to fetch facility (${response.status})`;
-    const error = new Error(message);
-    error.status = response.status;
-    throw error;
-  }
 
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new Error('Unexpected response format from /api/facilities/:id');
   }
 
   return payload;
+}
+
+// ============================================================================
+// Admin Authentication (T25) & Facility CRUD (T22 / T23 / T24)
+// ============================================================================
+
+export function buildAdminLoginUrl(baseUrl) {
+  return `${normalizeBaseUrl(baseUrl)}/admin/login`;
+}
+
+export function buildAdminMeUrl(baseUrl) {
+  return `${normalizeBaseUrl(baseUrl)}/admin/me`;
+}
+
+export function buildAdminLogoutUrl(baseUrl) {
+  return `${normalizeBaseUrl(baseUrl)}/admin/logout`;
+}
+
+export function buildAdminFacilitiesUrl(baseUrl) {
+  return `${normalizeBaseUrl(baseUrl)}/admin/facilities`;
+}
+
+export function buildAdminFacilityItemUrl(baseUrl, facilityId) {
+  const idText = validateFacilityId(facilityId);
+  return `${normalizeBaseUrl(baseUrl)}/admin/facilities/${idText}`;
+}
+
+function validateOptionalTextField(value, fieldLabel) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  const trimmed = String(value).trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (trimmed.length > 200 || CONTROL_CHAR_REGEX.test(trimmed)) {
+    throw new Error(`${fieldLabel} must be 200 characters or fewer without control characters.`);
+  }
+  return trimmed;
+}
+
+/**
+ * Validate and build the exact 8-key payload accepted by POST/PUT /api/admin/facilities.
+ * @param {object} input
+ * @returns {object}
+ */
+export function buildAdminFacilityPayload(input = {}) {
+  if (!input || typeof input !== 'object') {
+    throw new Error('Facility payload must be an object.');
+  }
+
+  const categoryIdNum = Number(input.category_id);
+  if (!Number.isSafeInteger(categoryIdNum) || categoryIdNum <= 0) {
+    throw new Error('category_id must be a positive integer.');
+  }
+
+  const name = typeof input.name === 'string' ? input.name.trim() : String(input.name ?? '').trim();
+  if (!name || name.length > 200 || CONTROL_CHAR_REGEX.test(name)) {
+    throw new Error('Facility name is required (1–200 characters, no control characters).');
+  }
+
+  const lat = Number(input.latitude);
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+    throw new Error('Latitude must be a valid number between -90 and 90.');
+  }
+
+  const lng = Number(input.longitude);
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw new Error('Longitude must be a valid number between -180 and 180.');
+  }
+
+  const status = String(input.status ?? '').trim().toLowerCase();
+  if (!ADMIN_FACILITY_STATUSES.includes(status)) {
+    throw new Error('Status must be operational, maintenance, or inactive.');
+  }
+
+  return {
+    category_id: categoryIdNum,
+    name,
+    building: validateOptionalTextField(input.building, 'Building'),
+    floor: validateOptionalTextField(input.floor, 'Floor'),
+    latitude: lat,
+    longitude: lng,
+    opening_hours: validateOptionalTextField(input.opening_hours, 'Opening hours'),
+    status,
+  };
+}
+
+export async function loginAdmin({ baseUrl, email, password, signal } = {}) {
+  const cleanEmail = String(email ?? '').trim();
+  if (!cleanEmail || cleanEmail.length > 254 || CONTROL_CHAR_REGEX.test(cleanEmail)) {
+    throw new Error('Please enter a valid admin email address (1–254 characters).');
+  }
+  if (typeof password !== 'string' || password.length === 0) {
+    throw new Error('Please enter your admin password.');
+  }
+
+  const payload = await requestJson(buildAdminLoginUrl(baseUrl), {
+    method: 'POST',
+    body: { email: cleanEmail, password },
+    signal,
+    fallbackMessage: 'Admin sign-in failed',
+  });
+
+  if (
+    !payload ||
+    typeof payload.access_token !== 'string' ||
+    !payload.access_token ||
+    payload.user?.role !== 'admin'
+  ) {
+    throw new Error('Unexpected response format from /api/admin/login');
+  }
+
+  return payload;
+}
+
+export async function fetchAdminMe({ baseUrl, token, signal } = {}) {
+  const payload = await requestJson(buildAdminMeUrl(baseUrl), {
+    method: 'GET',
+    token,
+    signal,
+    fallbackMessage: 'Failed to verify admin session',
+  });
+
+  if (!payload || payload.user?.role !== 'admin') {
+    throw new Error('Unexpected response format from /api/admin/me');
+  }
+
+  return payload;
+}
+
+export async function logoutAdmin({ baseUrl, token, signal } = {}) {
+  await requestJson(buildAdminLogoutUrl(baseUrl), {
+    method: 'POST',
+    token,
+    signal,
+    fallbackMessage: 'Failed to log out admin session',
+  });
+}
+
+export async function createAdminFacility({ baseUrl, token, facility, signal } = {}) {
+  const body = buildAdminFacilityPayload(facility);
+  const payload = await requestJson(buildAdminFacilitiesUrl(baseUrl), {
+    method: 'POST',
+    token,
+    body,
+    signal,
+    fallbackMessage: 'Failed to create facility',
+  });
+
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Unexpected response format from POST /api/admin/facilities');
+  }
+
+  return payload;
+}
+
+export async function updateAdminFacility({ baseUrl, token, facilityId, facility, signal } = {}) {
+  const body = buildAdminFacilityPayload(facility);
+  const payload = await requestJson(buildAdminFacilityItemUrl(baseUrl, facilityId), {
+    method: 'PUT',
+    token,
+    body,
+    signal,
+    fallbackMessage: 'Failed to update facility',
+  });
+
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Unexpected response format from PUT /api/admin/facilities/:id');
+  }
+
+  return payload;
+}
+
+export async function softDeleteAdminFacility({ baseUrl, token, facilityId, signal } = {}) {
+  const payload = await requestJson(buildAdminFacilityItemUrl(baseUrl, facilityId), {
+    method: 'DELETE',
+    token,
+    signal,
+    fallbackMessage: 'Failed to deactivate facility',
+  });
+
+  return payload ?? { facility_id: Number(validateFacilityId(facilityId)), status: 'inactive' };
 }

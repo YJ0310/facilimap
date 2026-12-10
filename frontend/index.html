@@ -227,6 +227,21 @@
               </span>
             </div>
           </div>
+
+          <div id="pin-placement-bar" class="pin-placement-bar" role="region" aria-label="2D Issue Pin Placement" hidden>
+            <div class="pin-placement-meta">
+              <strong id="pin-placement-title">2D Issue Pin Placement — drag pin or tap map</strong>
+              <code id="pin-placement-coords">3.12820, 101.65060</code>
+            </div>
+            <div class="pin-placement-actions">
+              <button id="btn-pin-confirm" type="button" class="btn btn-primary btn-xs">
+                Use Pin &amp; Open Report Form
+              </button>
+              <button id="btn-pin-cancel" type="button" class="btn btn-secondary btn-xs">
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
 
         <div id="map-3d-stage" class="map-3d-stage" hidden>
@@ -347,6 +362,7 @@
               <div class="report-coords-row">
                 <input
                   id="report-lat-input"
+                  name="reported_lat"
                   class="admin-input"
                   type="number"
                   step="any"
@@ -357,6 +373,7 @@
                 />
                 <input
                   id="report-lng-input"
+                  name="reported_lng"
                   class="admin-input"
                   type="number"
                   step="any"
@@ -369,7 +386,16 @@
                 <button id="btn-report-reset-coords" type="button" class="btn btn-secondary">Center FCSIT</button>
               </div>
               <div id="report-pin-picker-slot" class="report-pin-slot">
-                <span>Interactive 2D draggable pin placement hooks here in <strong>T37</strong>.</span>
+                <div class="report-pin-header">
+                  <span>Drag the 2D Leaflet marker or click anywhere on the map to adjust <code>reported_lat</code> / <code>reported_lng</code>.</span>
+                  <button id="btn-pick-on-full-map" type="button" class="btn btn-secondary btn-xs">
+                    Pick on Full 2D Map
+                  </button>
+                </div>
+                <div id="report-pin-map" class="report-pin-map" role="region" aria-label="2D Draggable Issue Pin Map"></div>
+                <div id="report-pin-fallback" class="report-pin-fallback" hidden>
+                  Interactive 2D pin map unavailable (Leaflet library could not load). Enter coordinates manually above.
+                </div>
               </div>
             </div>
 

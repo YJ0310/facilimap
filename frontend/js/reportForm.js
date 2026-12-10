@@ -9,6 +9,11 @@ import {
   validateReportPhoto,
 } from './api.js';
 import { escapeHtml, getMarkerAccessibleName } from './pins.js';
+import {
+  loadReportedPinDraft,
+  normalizeReportedCoords,
+  saveReportedPinDraft,
+} from './reportPin.js';
 
 export const REPORTER_TOKEN_STORAGE_KEY = 'facilimap_reporter_token_v1';
 export const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -117,6 +122,8 @@ export function createReportFormController({
   urlApi = globalThis.URL,
   geolocation = globalThis.navigator?.geolocation ?? null,
   onReportSubmitted = null,
+  onCoordinatesChange = null,
+  onRequestMainMapPick = null,
 } = {}) {
   const reporterToken = getOrCreateReporterToken(storage, cryptoObj);
 
@@ -168,19 +175,32 @@ export function createReportFormController({
     }
   }
 
-  function setCoordinates(lat, lng, sourceLabel = '') {
+  function getCoordinates() {
+    return normalizeReportedCoords(els.latInput?.value, els.lngInput?.value, defaultCenter);
+  }
+
+  function setCoordinates(lat, lng, sourceLabel = '', { silentCallback = false } = {}) {
     const numLat = Number(lat);
     const numLng = Number(lng);
     if (!Number.isFinite(numLat) || !Number.isFinite(numLng)) return false;
 
-    if (els.latInput) els.latInput.value = numLat.toFixed(5);
-    if (els.lngInput) els.lngInput.value = numLng.toFixed(5);
+    const normalized = normalizeReportedCoords(numLat, numLng, defaultCenter);
+    if (els.latInput) els.latInput.value = normalized.reported_lat.toFixed(5);
+    if (els.lngInput) els.lngInput.value = normalized.reported_lng.toFixed(5);
     if (els.pinCoordHint) {
       els.pinCoordHint.textContent = sourceLabel
-        ? `${numLat.toFixed(5)}, ${numLng.toFixed(5)} (${sourceLabel})`
-        : `${numLat.toFixed(5)}, ${numLng.toFixed(5)}`;
+        ? `${normalized.reported_lat.toFixed(5)}, ${normalized.reported_lng.toFixed(5)} (${sourceLabel})`
+        : `${normalized.reported_lat.toFixed(5)}, ${normalized.reported_lng.toFixed(5)}`;
     }
+    saveReportedPinDraft(storage, {
+      reported_lat: normalized.reported_lat,
+      reported_lng: normalized.reported_lng,
+      source: sourceLabel,
+    });
     updateSubmitState();
+    if (!silentCallback) {
+      onCoordinatesChange?.(normalized, sourceLabel);
+    }
     return true;
   }
 
@@ -429,7 +449,14 @@ export function createReportFormController({
   // Initialize defaults & bind DOM events
   renderTokenBadge();
   syncFacilityOptions();
-  setCoordinates(defaultCenter[0], defaultCenter[1], 'FCSIT default');
+  const savedPinDraft = loadReportedPinDraft(storage);
+  if (savedPinDraft) {
+    setCoordinates(savedPinDraft.reported_lat, savedPinDraft.reported_lng, 'Saved pin draft', {
+      silentCallback: true,
+    });
+  } else {
+    setCoordinates(defaultCenter[0], defaultCenter[1], 'FCSIT default', { silentCallback: true });
+  }
   renderReceipts();
 
   els.facilitySelect?.addEventListener?.('change', () => {
@@ -443,9 +470,23 @@ export function createReportFormController({
     }
   });
 
+  function handleManualCoordInput() {
+    const lat = Number(els.latInput?.value);
+    const lng = Number(els.lngInput?.value);
+    updateSubmitState();
+    if (Number.isFinite(lat) && lat >= -90 && lat <= 90 && Number.isFinite(lng) && lng >= -180 && lng <= 180) {
+      const normalized = normalizeReportedCoords(lat, lng, defaultCenter);
+      if (els.pinCoordHint) {
+        els.pinCoordHint.textContent = `${normalized.reported_lat.toFixed(5)}, ${normalized.reported_lng.toFixed(5)} (Manual)`;
+      }
+      saveReportedPinDraft(storage, { ...normalized, source: 'Manual' });
+      onCoordinatesChange?.(normalized, 'Manual');
+    }
+  }
+
   els.descriptionInput?.addEventListener?.('input', () => updateSubmitState());
-  els.latInput?.addEventListener?.('input', () => updateSubmitState());
-  els.lngInput?.addEventListener?.('input', () => updateSubmitState());
+  els.latInput?.addEventListener?.('input', handleManualCoordInput);
+  els.lngInput?.addEventListener?.('input', handleManualCoordInput);
   els.pdpaConsent?.addEventListener?.('change', () => updateSubmitState());
 
   els.photoInput?.addEventListener?.('change', (event) => {
@@ -457,10 +498,14 @@ export function createReportFormController({
   els.resetCoordsBtn?.addEventListener?.('click', () => {
     setCoordinates(defaultCenter[0], defaultCenter[1], 'FCSIT default');
   });
+  els.pickOnMainMapBtn?.addEventListener?.('click', () => {
+    onRequestMainMapPick?.(getCoordinates());
+  });
   els.form?.addEventListener?.('submit', handleSubmit);
 
   return {
     getReporterToken: () => reportState.reporterToken,
+    getCoordinates,
     syncFacilityOptions,
     prefillFacility,
     setCoordinates,

@@ -107,3 +107,44 @@ export async function fetchCategories({ baseUrl, signal } = {}) {
 
   return payload;
 }
+
+export function buildFacilityDetailUrl(baseUrl, facilityId) {
+  const idText = String(facilityId ?? '').trim();
+  const idNum = Number(idText);
+  if (!/^[1-9]\d*$/.test(idText) || !Number.isSafeInteger(idNum)) {
+    throw new Error('facilityId must be a positive safe integer without leading zeros.');
+  }
+  const normalizedBase = String(baseUrl ?? '').replace(/\/+$/, '');
+  return `${normalizedBase}/facilities/${idText}`;
+}
+
+export async function fetchFacilityById({ baseUrl, facilityId, signal } = {}) {
+  const url = buildFacilityDetailUrl(baseUrl, facilityId);
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    signal,
+  });
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const message = payload && typeof payload.error === 'string'
+      ? payload.error
+      : `Failed to fetch facility (${response.status})`;
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
+  }
+
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Unexpected response format from /api/facilities/:id');
+  }
+
+  return payload;
+}

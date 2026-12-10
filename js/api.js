@@ -207,6 +207,20 @@ export function buildAdminFacilityItemUrl(baseUrl, facilityId) {
   return `${normalizeBaseUrl(baseUrl)}/admin/facilities/${idText}`;
 }
 
+function validateCoordinates(latValue, lngValue) {
+  const lat = Number(latValue);
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+    throw new Error('Latitude must be a valid number between -90 and 90.');
+  }
+
+  const lng = Number(lngValue);
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw new Error('Longitude must be a valid number between -180 and 180.');
+  }
+
+  return { lat, lng };
+}
+
 function validateOptionalTextField(value, fieldLabel) {
   if (value === undefined || value === null) {
     return null;
@@ -241,15 +255,7 @@ export function buildAdminFacilityPayload(input = {}) {
     throw new Error('Facility name is required (1–200 characters, no control characters).');
   }
 
-  const lat = Number(input.latitude);
-  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-    throw new Error('Latitude must be a valid number between -90 and 90.');
-  }
-
-  const lng = Number(input.longitude);
-  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
-    throw new Error('Longitude must be a valid number between -180 and 180.');
-  }
+  const { lat, lng } = validateCoordinates(input.latitude, input.longitude);
 
   const status = String(input.status ?? '').trim().toLowerCase();
   if (!ADMIN_FACILITY_STATUSES.includes(status)) {
@@ -435,15 +441,10 @@ export function buildReportPayload(input = {}) {
     facilityId = Number(validateFacilityId(input.facility_id));
   }
 
-  const lat = Number(input.latitude);
-  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-    throw new Error('Latitude must be a valid number between -90 and 90.');
-  }
-
-  const lng = Number(input.longitude);
-  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
-    throw new Error('Longitude must be a valid number between -180 and 180.');
-  }
+  const { lat, lng } = validateCoordinates(
+    input.reported_lat ?? input.latitude,
+    input.reported_lng ?? input.longitude
+  );
 
   if (input.pdpaConsent !== true) {
     throw new Error('PDPA 2010 consent must be acknowledged before submitting a report.');

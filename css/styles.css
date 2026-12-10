@@ -1639,6 +1639,30 @@ a:focus-visible {
     flex-direction: column;
     align-items: stretch;
   }
+
+  .pin-placement-bar {
+    left: 10px;
+    right: 10px;
+    bottom: 12px;
+    transform: none;
+    width: auto;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pin-placement-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  .pin-placement-actions .btn {
+    min-height: 44px;
+  }
+
+  .report-pin-map {
+    height: 220px;
+  }
 }
 
 /* ==========================================================================
@@ -2202,4 +2226,89 @@ a:focus-visible {
   margin: 6px 0 0;
   font-size: 0.82rem;
   color: var(--ink-secondary);
+}
+
+/* Draggable Issue Pin (2D Fallback - T37) */
+.pin-placement-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 760;
+  width: min(640px, calc(100% - 32px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid #93c5fd;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: var(--shadow-md);
+}
+
+.pin-placement-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pin-placement-meta strong {
+  font-size: 0.84rem;
+  color: var(--ink-primary);
+}
+
+.pin-placement-meta code {
+  font-size: 0.78rem;
+  color: var(--accent-water);
+  font-weight: 700;
+}
+
+.pin-placement-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.report-pin-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.report-pin-map {
+  width: 100%;
+  height: 240px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.report-pin-fallback {
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #fcd34d;
+  background: #fefce8;
+  color: #854d0e;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.report-pin-marker {
+  background: transparent;
+  border: none;
+}
+
+.report-pin-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.35));
+  cursor: grab;
 }

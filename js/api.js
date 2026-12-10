@@ -5,6 +5,9 @@
 
 export const MAX_SEARCH_QUERY_LENGTH = 200;
 export const ADMIN_FACILITY_STATUSES = Object.freeze(['operational', 'maintenance', 'inactive']);
+export const MAX_REPORT_DESCRIPTION_LENGTH = 1000;
+export const MAX_REPORT_PHOTO_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_REPORT_PHOTO_TYPES = Object.freeze(['image/jpeg', 'image/png']);
 const CONTROL_CHAR_REGEX = /[\u0000-\u001F\u007F]/;
 
 function normalizeBaseUrl(baseUrl) {
@@ -63,16 +66,23 @@ function createApiError(response, payload, fallbackMessage) {
   return error;
 }
 
-async function requestJson(url, { method = 'GET', token = '', body, signal, fallbackMessage } = {}) {
-  const headers = { Accept: 'application/json' };
+async function requestJson(
+  url,
+  { method = 'GET', token = '', headers: extraHeaders = null, body, signal, fallbackMessage } = {}
+) {
+  const headers = { Accept: 'application/json', ...(extraHeaders || {}) };
   if (token) {
     headers.Authorization = `Bearer ${requireAuthToken(token)}`;
   }
 
   const init = { method, headers, signal };
   if (body !== undefined) {
-    headers['Content-Type'] = 'application/json';
-    init.body = JSON.stringify(body);
+    if (typeof FormData !== 'undefined' && body instanceof FormData) {
+      init.body = body;
+    } else {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
   }
 
   const response = await fetch(url, init);
@@ -353,4 +363,146 @@ export async function softDeleteAdminFacility({ baseUrl, token, facilityId, sign
   });
 
   return payload ?? { facility_id: Number(validateFacilityId(facilityId)), status: 'inactive' };
+}
+
+// ============================================================================
+// Issue Report Submission (T32 / T36)
+// ============================================================================
+
+export function buildReportsUrl(baseUrl) {
+  return `${normalizeBaseUrl(baseUrl)}/reports`;
+}
+
+/**
+ * Validate an optional report photo attachment (JPEG/PNG up to 5 MB).
+ * @param {File | { type?: string, size?: number, name?: string } | null | undefined} file
+ * @returns {{ valid: boolean, file: object | null, error?: string }}
+ */
+export function validateReportPhoto(file) {
+  if (!file) {
+    return { valid: true, file: null };
+  }
+
+  const mimeType = String(file.type ?? '').trim().toLowerCase();
+  if (!ALLOWED_REPORT_PHOTO_TYPES.includes(mimeType)) {
+    return {
+      valid: false,
+      file: null,
+      error: 'Only JPG or PNG photo files are allowed.',
+    };
+  }
+
+  const size = Number(file.size);
+  if (!Number.isFinite(size) || size <= 0) {
+    return {
+      valid: false,
+      file: null,
+      error: 'Selected photo file appears to be empty.',
+    };
+  }
+
+  if (size > MAX_REPORT_PHOTO_BYTES) {
+    return {
+      valid: false,
+      file: null,
+      error: 'Photo file size must be 5 MB or smaller.',
+    };
+  }
+
+  return { valid: true, file };
+}
+
+/**
+ * Validate and build a clean issue report submission object aligned with T08 ISSUE_REPORT.
+ * @param {object} input
+ * @returns {object}
+ */
+export function buildReportPayload(input = {}) {
+  if (!input || typeof input !== 'object') {
+    throw new Error('Report input must be an object.');
+  }
+
+  const description = String(input.description ?? '')
+    .replaceAll('\0', '')
+    .trim();
+
+  if (!description || description.length > MAX_REPORT_DESCRIPTION_LENGTH) {
+    throw new Error(`Issue description is required (1–${MAX_REPORT_DESCRIPTION_LENGTH} characters).`);
+  }
+
+  let facilityId = null;
+  if (input.facility_id !== undefined && input.facility_id !== null && String(input.facility_id).trim() !== '') {
+    facilityId = Number(validateFacilityId(input.facility_id));
+  }
+
+  const lat = Number(input.latitude);
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+    throw new Error('Latitude must be a valid number between -90 and 90.');
+  }
+
+  const lng = Number(input.longitude);
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw new Error('Longitude must be a valid number between -180 and 180.');
+  }
+
+  if (input.pdpaConsent !== true) {
+    throw new Error('PDPA 2010 consent must be acknowledged before submitting a report.');
+  }
+
+  return {
+    facility_id: facilityId,
+    description,
+    latitude: lat,
+    longitude: lng,
+    pdpa_consent: true,
+  };
+}
+
+export async function submitIssueReport({
+  baseUrl,
+  reporterToken,
+  report,
+  photoFile = null,
+  signal,
+} = {}) {
+  const cleanToken = String(reporterToken ?? '').trim();
+  if (!cleanToken) {
+    throw new Error('Anonymous reporter token is required.');
+  }
+
+  const payload = buildReportPayload(report);
+  const photoCheck = validateReportPhoto(photoFile);
+  if (!photoCheck.valid) {
+    throw new Error(photoCheck.error);
+  }
+
+  let body;
+  if (photoCheck.file) {
+    const formData = new FormData();
+    formData.append('description', payload.description);
+    formData.append('latitude', String(payload.latitude));
+    formData.append('longitude', String(payload.longitude));
+    formData.append('pdpa_consent', 'true');
+    if (payload.facility_id !== null) {
+      formData.append('facility_id', String(payload.facility_id));
+    }
+    formData.append('photo', photoCheck.file);
+    body = formData;
+  } else {
+    body = payload;
+  }
+
+  const responsePayload = await requestJson(buildReportsUrl(baseUrl), {
+    method: 'POST',
+    headers: { 'X-Reporter-Token': cleanToken },
+    body,
+    signal,
+    fallbackMessage: 'Failed to submit issue report',
+  });
+
+  if (!responsePayload || typeof responsePayload !== 'object' || Array.isArray(responsePayload)) {
+    throw new Error('Unexpected response format from POST /api/reports');
+  }
+
+  return responsePayload;
 }

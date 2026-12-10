@@ -9,6 +9,7 @@ import {
 import { computeFallbackCategories, renderCategoryChips } from './filters.js';
 import { createFacilityDetailModal } from './detailModal.js';
 import { createAdminDashboard } from './admin.js';
+import { createReportFormController } from './reportForm.js';
 import {
   MAP_MODES,
   normalizeMapMode,
@@ -45,6 +46,7 @@ const state = {
   viewSwitcher: null,
   detailModal: null,
   adminDashboard: null,
+  reportController: null,
 };
 
 let toastTimer = null;
@@ -138,6 +140,29 @@ function getElements() {
       deleteCloseBtn: document.getElementById('admin-delete-close-btn'),
       deleteCancelBtn: document.getElementById('admin-delete-cancel-btn'),
       confirmDeleteBtn: document.getElementById('btn-confirm-delete-facility'),
+    },
+    report: {
+      form: document.getElementById('report-form'),
+      tokenBadge: document.getElementById('report-token-badge'),
+      feedbackBanner: document.getElementById('report-feedback-banner'),
+      facilitySelect: document.getElementById('report-facility-select'),
+      descriptionInput: document.getElementById('report-description'),
+      descCounter: document.getElementById('report-desc-counter'),
+      latInput: document.getElementById('report-lat-input'),
+      lngInput: document.getElementById('report-lng-input'),
+      pinCoordHint: document.getElementById('report-pin-coord-hint'),
+      gpsBtn: document.getElementById('btn-report-gps'),
+      resetCoordsBtn: document.getElementById('btn-report-reset-coords'),
+      photoInput: document.getElementById('report-photo-input'),
+      photoError: document.getElementById('report-photo-error'),
+      photoPreviewWrap: document.getElementById('report-photo-preview-wrap'),
+      photoPreviewImg: document.getElementById('report-photo-preview-img'),
+      photoMeta: document.getElementById('report-photo-meta'),
+      photoClearBtn: document.getElementById('btn-report-photo-clear'),
+      pdpaConsent: document.getElementById('report-pdpa-consent'),
+      submitBtn: document.getElementById('btn-submit-report'),
+      recentList: document.getElementById('report-recent-list'),
+      recentEmpty: document.getElementById('report-recent-empty'),
     },
     facilityModal: document.getElementById('facility-modal'),
     modalTitle: document.getElementById('modal-title'),
@@ -428,6 +453,7 @@ function renderFacilities(els) {
 
   renderFacilityCards(visible, els);
   updateConnectionPill(els);
+  state.reportController?.syncFacilityOptions();
 
   if (state.mapController?.facilityLayer) {
     state.markersById = renderFacilityPins(state.mapController.facilityLayer, visible, {
@@ -594,6 +620,10 @@ function switchView(viewName, els) {
   if (viewName === 'admin') {
     state.adminDashboard?.activate();
   }
+
+  if (viewName === 'report') {
+    state.reportController?.syncFacilityOptions();
+  }
 }
 
 function initViewSwitcher(els) {
@@ -750,6 +780,7 @@ function bootstrap() {
     onReportIssue: (facility) => {
       state.pendingReportFacility = facility;
       updateReportContextBanner(els);
+      state.reportController?.prefillFacility(facility);
       switchView('report', els);
     },
     onClose: () => {
@@ -766,6 +797,17 @@ function bootstrap() {
     defaultCenter: FACILIMAP_CONFIG.defaultCenter,
     onFacilitiesMutated: async () => {
       await Promise.all([loadCategoriesFromApi(els), loadFacilitiesFromApi(els)]);
+    },
+  });
+
+  state.reportController = createReportFormController({
+    els: els.report,
+    apiBaseUrl: FACILIMAP_CONFIG.apiBaseUrl,
+    getFacilities: () => state.facilities,
+    defaultCenter: FACILIMAP_CONFIG.defaultCenter,
+    onReportSubmitted: () => {
+      state.pendingReportFacility = null;
+      updateReportContextBanner(els);
     },
   });
 
@@ -810,6 +852,9 @@ function bootstrap() {
       state.adminDashboard?.openLoginModal();
     },
     getAdminState: () => state.adminDashboard?.getState() ?? null,
+    getReporterToken: () => state.reportController?.getReporterToken() ?? null,
+    setReportCoordinates: (lat, lng, label) =>
+      state.reportController?.setCoordinates(lat, lng, label) ?? false,
     refreshCategories: () => loadCategoriesFromApi(els),
     refreshFacilities: () => loadFacilitiesFromApi(els),
     selectFacility: (id) => selectFacility(id, els),
@@ -825,6 +870,7 @@ function bootstrap() {
       viewSwitcher: undefined,
       detailModal: undefined,
       adminDashboard: undefined,
+      reportController: undefined,
     }),
     switchView: (viewName) => switchView(viewName, els),
   };

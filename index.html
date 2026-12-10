@@ -296,14 +296,134 @@
       </div>
     </section>
 
-    <!-- Screen 3 Placeholder: Report Issue Form -->
-    <section id="view-report" class="view-section view-placeholder" aria-label="Report Issue View" hidden>
-      <div class="placeholder-card">
-        <span class="placeholder-badge">Upcoming · T36 &amp; T37</span>
-        <h1>Report a Facility Issue</h1>
+    <!-- Screen 3: Report Issue Form & PDPA Notice (T36) -->
+    <section id="view-report" class="view-section report-view" aria-label="Report Issue View" hidden>
+      <div class="report-container">
+        <header class="admin-topbar">
+          <div>
+            <span class="placeholder-badge">Screen 3 &middot; T36 Report Form</span>
+            <h1>Report a Facility Issue</h1>
+            <p class="admin-subtitle">Submit maintenance alerts or broken facility reports around FCSIT, UM.</p>
+          </div>
+          <div class="admin-session-bar">
+            <span id="report-token-badge" class="admin-user-badge">Anonymous Reporter</span>
+            <button type="button" class="btn btn-secondary" data-view-target="map">&larr; Back to Map</button>
+          </div>
+        </header>
+
         <div id="report-context-banner" class="report-context-banner" hidden></div>
-        <p>The interactive report form, draggable issue pin, photo attachment, and PDPA consent box will be implemented here.</p>
-        <button type="button" class="btn btn-primary" data-view-target="map">&larr; Back to Map</button>
+
+        <div class="report-grid">
+          <form id="report-form" class="report-card" novalidate>
+            <div id="report-feedback-banner" class="admin-feedback-banner" role="status" aria-live="polite" hidden></div>
+
+            <div class="form-field">
+              <label for="report-facility-select">Linked Facility (Optional)</label>
+              <select id="report-facility-select" class="admin-select">
+                <option value="">General FCSIT Area (No specific facility)</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <div class="report-label-row">
+                <label for="report-description">Issue Description <span aria-hidden="true">*</span></label>
+                <span id="report-desc-counter" class="report-counter">0 / 1000</span>
+              </div>
+              <textarea
+                id="report-description"
+                class="admin-input report-textarea"
+                rows="4"
+                maxlength="1000"
+                placeholder="Describe the problem clearly (e.g., water dispenser tap leaking, block entrance lighting out)..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-field">
+              <div class="report-label-row">
+                <label>Issue Coordinates <span aria-hidden="true">*</span></label>
+                <span id="report-pin-coord-hint" class="report-counter">3.12820, 101.65060 (FCSIT default)</span>
+              </div>
+              <div class="report-coords-row">
+                <input
+                  id="report-lat-input"
+                  class="admin-input"
+                  type="number"
+                  step="any"
+                  min="-90"
+                  max="90"
+                  aria-label="Issue Latitude"
+                  required
+                />
+                <input
+                  id="report-lng-input"
+                  class="admin-input"
+                  type="number"
+                  step="any"
+                  min="-180"
+                  max="180"
+                  aria-label="Issue Longitude"
+                  required
+                />
+                <button id="btn-report-gps" type="button" class="btn btn-secondary">Use My GPS</button>
+                <button id="btn-report-reset-coords" type="button" class="btn btn-secondary">Center FCSIT</button>
+              </div>
+              <div id="report-pin-picker-slot" class="report-pin-slot">
+                <span>Interactive 2D draggable pin placement hooks here in <strong>T37</strong>.</span>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="report-photo-input">Photo Attachment (Optional · JPG / PNG &le; 5 MB)</label>
+              <div class="photo-upload-box">
+                <input
+                  id="report-photo-input"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                />
+                <div id="report-photo-error" class="report-inline-error" role="alert" hidden></div>
+                <div id="report-photo-preview-wrap" class="photo-preview-card" hidden>
+                  <img id="report-photo-preview-img" class="photo-preview-thumb" alt="Selected issue photo preview" />
+                  <div class="photo-preview-info">
+                    <span id="report-photo-meta" class="photo-preview-meta"></span>
+                    <button id="btn-report-photo-clear" type="button" class="btn btn-secondary btn-xs">Remove Photo</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pdpa-notice-box" role="region" aria-label="PDPA 2010 Privacy Notice">
+              <strong>PDPA 2010 Privacy Notice (Act 709)</strong>
+              <p>
+                FaciliMap stores only your submitted issue description, campus coordinates, optional photo attachment, and a random anonymous browser UUID (<code>X-Reporter-Token</code>) solely for campus facility maintenance verification. Avoid capturing identifiable faces or sensitive personal items in uploaded photos.
+              </p>
+              <label class="pdpa-consent-row">
+                <input id="report-pdpa-consent" type="checkbox" required />
+                <span>I acknowledge the PDPA 2010 notice and consent to submit this facility issue report. <span aria-hidden="true">*</span></span>
+              </label>
+            </div>
+
+            <div class="report-submit-row">
+              <button id="btn-submit-report" type="submit" class="btn btn-primary" disabled>
+                Submit Issue Report
+              </button>
+              <button type="button" class="btn btn-secondary" data-view-target="map">
+                Cancel
+              </button>
+            </div>
+          </form>
+
+          <aside class="report-side-stack" aria-label="Recent report receipts">
+            <section class="report-card">
+              <h2>Session Submissions</h2>
+              <p class="admin-subtitle">Reports submitted from this browser remain linked to your anonymous token for T38 tracking.</p>
+              <ul id="report-recent-list" class="report-recent-list"></ul>
+              <div id="report-recent-empty" class="admin-table-empty">
+                No reports submitted in this session yet.
+              </div>
+            </section>
+          </aside>
+        </div>
       </div>
     </section>
 

@@ -49,13 +49,15 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--accent-water);
   outline-offset: 2px;
@@ -1615,6 +1617,28 @@ a:focus-visible {
     width: 100%;
     justify-content: flex-end;
   }
+
+  .report-container {
+    padding: 14px 12px 24px;
+  }
+
+  .report-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-coords-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .report-coords-row .btn,
+  .report-submit-row .btn {
+    min-height: 44px;
+  }
+
+  .report-submit-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 /* ==========================================================================
@@ -1981,4 +2005,201 @@ a:focus-visible {
   border: 1px solid var(--border-default);
   font-weight: 700;
   color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   Report Issue Form & PDPA 2010 Notice (T36)
+   ========================================================================== */
+.report-view {
+  overflow-y: auto;
+  height: 100%;
+  background: var(--bg-canvas);
+}
+
+.report-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 0.85fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.report-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.report-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.report-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.report-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.report-counter {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.report-textarea {
+  resize: vertical;
+  min-height: 104px;
+}
+
+.report-coords-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 8px;
+}
+
+.report-pin-slot {
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.photo-upload-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.report-inline-error {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.photo-preview-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+}
+
+.photo-preview-thumb {
+  width: 68px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.photo-preview-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.photo-preview-meta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  word-break: break-all;
+}
+
+.pdpa-notice-box {
+  margin: 14px 0 16px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 0.82rem;
+}
+
+.pdpa-notice-box p {
+  margin: 6px 0 10px;
+  line-height: 1.45;
+}
+
+.pdpa-consent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.pdpa-consent-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.report-submit-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.report-submit-row .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.report-recent-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.report-receipt-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+}
+
+.report-receipt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.report-receipt-desc {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
 }

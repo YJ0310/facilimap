@@ -317,13 +317,139 @@
       </div>
     </section>
 
-    <!-- Screen 4 Placeholder: Admin Dashboard -->
-    <section id="view-admin" class="view-section view-placeholder" aria-label="Admin Dashboard View" hidden>
-      <div class="placeholder-card">
-        <span class="placeholder-badge">Upcoming · T27, T28 &amp; T39</span>
-        <h1>Admin Dashboard</h1>
-        <p>Admin authentication, facility CRUD table, Verify Now timestamping, and review queue will be implemented here.</p>
-        <button type="button" class="btn btn-primary" data-view-target="map">&larr; Back to Map</button>
+    <!-- Screen 4: Admin Dashboard (T27) -->
+    <section id="view-admin" class="view-section admin-view" aria-label="Admin Dashboard View" hidden>
+      <div class="admin-container">
+        <header class="admin-topbar">
+          <div>
+            <span class="placeholder-badge">Screen 4 &middot; T27 Admin Portal</span>
+            <h1>Admin Dashboard</h1>
+            <p class="admin-subtitle">Manage FCSIT facilities, coordinates, and operational availability.</p>
+          </div>
+          <div class="admin-session-bar">
+            <span id="admin-user-badge" class="admin-user-badge">Not signed in</span>
+            <button id="btn-admin-open-login" type="button" class="btn btn-primary">
+              Admin Login
+            </button>
+            <button id="btn-admin-logout" type="button" class="btn btn-secondary" hidden>
+              Sign Out
+            </button>
+          </div>
+        </header>
+
+        <div id="admin-auth-gate" class="admin-auth-gate">
+          <h2>Administrator Sign-In Required</h2>
+          <p>Sign in with an administrator account (<code>USER.role = admin</code>) to add, update, or deactivate campus facilities.</p>
+          <div class="admin-gate-actions">
+            <button id="btn-admin-gate-login" type="button" class="btn btn-primary">
+              Open Admin Login
+            </button>
+            <button type="button" class="btn btn-secondary" data-view-target="map">
+              &larr; Return to Public Map
+            </button>
+          </div>
+        </div>
+
+        <div id="admin-workspace" class="admin-workspace" hidden>
+          <div id="admin-feedback-banner" class="admin-feedback-banner" role="status" aria-live="polite" hidden></div>
+
+          <section class="admin-kpi-grid" aria-label="Facility inventory summary">
+            <article class="kpi-card">
+              <span class="kpi-label">Total Facilities</span>
+              <strong id="kpi-total" class="kpi-value">0</strong>
+            </article>
+            <article class="kpi-card kpi-ok">
+              <span class="kpi-label">Operational</span>
+              <strong id="kpi-operational" class="kpi-value">0</strong>
+            </article>
+            <article class="kpi-card kpi-warn">
+              <span class="kpi-label">Maintenance</span>
+              <strong id="kpi-maintenance" class="kpi-value">0</strong>
+            </article>
+            <article class="kpi-card kpi-muted">
+              <span class="kpi-label">Inactive</span>
+              <strong id="kpi-inactive" class="kpi-value">0</strong>
+            </article>
+          </section>
+
+          <div class="admin-subtabs" role="tablist" aria-label="Admin sections">
+            <button
+              type="button"
+              class="admin-subtab-btn is-active"
+              role="tab"
+              aria-selected="true"
+              data-admin-tab="facilities"
+            >
+              Facilities CRUD
+            </button>
+            <button
+              type="button"
+              class="admin-subtab-btn"
+              role="tab"
+              aria-selected="false"
+              data-admin-tab="queue"
+            >
+              Review Queue (T39)
+            </button>
+          </div>
+
+          <div id="admin-panel-facilities" class="admin-panel">
+            <div class="admin-toolbar">
+              <div class="admin-toolbar-filters">
+                <input
+                  id="admin-search-input"
+                  class="admin-input"
+                  type="search"
+                  placeholder="Search ID, facility name, building..."
+                  aria-label="Filter admin facilities table"
+                />
+                <select id="admin-filter-category" class="admin-select" aria-label="Filter by category">
+                  <option value="all">All Categories</option>
+                </select>
+                <select id="admin-filter-status" class="admin-select" aria-label="Filter by status">
+                  <option value="all">All Statuses</option>
+                  <option value="operational">Operational</option>
+                  <option value="maintenance">Maintenance</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+              <div class="admin-toolbar-actions">
+                <button id="btn-admin-refresh" type="button" class="btn btn-secondary">
+                  Refresh
+                </button>
+                <button id="btn-admin-add-facility" type="button" class="btn btn-primary">
+                  + Add Facility
+                </button>
+              </div>
+            </div>
+
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Facility</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Verified</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-facilities-tbody"></tbody>
+              </table>
+              <div id="admin-table-empty" class="admin-table-empty" hidden>
+                No facilities match the current filter criteria.
+              </div>
+            </div>
+          </div>
+
+          <div id="admin-panel-queue" class="admin-panel admin-queue-placeholder" hidden>
+            <span class="placeholder-badge">Upcoming &middot; T39</span>
+            <h2>Citizen Issue Review Queue</h2>
+            <p>Submitted facility reports, photo inspection, and Verify / Resolve / Reject audit logging will appear here in T39.</p>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -342,6 +468,139 @@
         <p>Loading facility details...</p>
       </div>
       <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Screen 4 Modals: Admin Login, Facility CRUD & Soft-Delete (T27) -->
+  <div id="admin-login-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-login-title" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="admin-login-title">Admin Sign-In</h2>
+          <p class="modal-subtitle">Authenticate via JWT to unlock Facility CRUD controls.</p>
+        </div>
+        <button id="admin-login-close-btn" class="icon-close-btn" type="button" aria-label="Close login modal">&times;</button>
+      </div>
+      <form id="admin-login-form" class="modal-form">
+        <div class="modal-body">
+          <div id="admin-login-error" class="admin-feedback-banner" role="alert" hidden></div>
+          <div class="form-field">
+            <label for="admin-login-email">Admin Email</label>
+            <input
+              id="admin-login-email"
+              class="admin-input"
+              type="email"
+              autocomplete="username"
+              maxlength="254"
+              placeholder="admin@facilimap.local"
+              required
+            />
+          </div>
+          <div class="form-field">
+            <label for="admin-login-password">Password</label>
+            <input
+              id="admin-login-password"
+              class="admin-input"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Enter admin password"
+              required
+            />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="admin-login-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="admin-login-submit-btn" class="btn btn-primary" type="submit">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-facility-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-facility-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="admin-facility-modal-title">Add New Facility</h2>
+          <p class="modal-subtitle">Fields follow T08 / T22 schema (<code>last_verified_at</code> updates via Verify Now).</p>
+        </div>
+        <button id="admin-facility-close-btn" class="icon-close-btn" type="button" aria-label="Close facility form modal">&times;</button>
+      </div>
+      <form id="admin-facility-form" class="modal-form">
+        <div class="modal-body">
+          <div id="admin-facility-error" class="admin-feedback-banner" role="alert" hidden></div>
+          <div class="admin-form-grid">
+            <div class="form-field form-field-full">
+              <label for="admin-field-name">Facility Name <span aria-hidden="true">*</span></label>
+              <input id="admin-field-name" class="admin-input" type="text" maxlength="200" placeholder="e.g. Block A Water Dispenser (L1)" required />
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-category">Category <span aria-hidden="true">*</span></label>
+              <select id="admin-field-category" class="admin-select" required></select>
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-status">Status <span aria-hidden="true">*</span></label>
+              <select id="admin-field-status" class="admin-select" required>
+                <option value="operational">Operational</option>
+                <option value="maintenance">Maintenance</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-building">Building</label>
+              <input id="admin-field-building" class="admin-input" type="text" maxlength="200" placeholder="e.g. FCSIT Block A" />
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-floor">Floor</label>
+              <input id="admin-field-floor" class="admin-input" type="text" maxlength="200" placeholder="e.g. Level 1" />
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-lat">Latitude <span aria-hidden="true">*</span></label>
+              <input id="admin-field-lat" class="admin-input" type="number" step="any" min="-90" max="90" required />
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-lng">Longitude <span aria-hidden="true">*</span></label>
+              <input id="admin-field-lng" class="admin-input" type="number" step="any" min="-180" max="180" required />
+            </div>
+
+            <div class="form-field form-field-full">
+              <label for="admin-field-hours">Opening Hours</label>
+              <input id="admin-field-hours" class="admin-input" type="text" maxlength="200" placeholder="e.g. 07:00 – 22:00" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="admin-facility-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="admin-facility-submit-btn" class="btn btn-primary" type="submit">Create Facility</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-delete-title" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="admin-delete-title">Deactivate Facility?</h2>
+        </div>
+        <button id="admin-delete-close-btn" class="icon-close-btn" type="button" aria-label="Close deactivate modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="admin-delete-error" class="admin-feedback-banner" role="alert" hidden></div>
+        <p class="admin-delete-copy">
+          This performs a soft-delete so the record's status becomes <code>inactive</code> while keeping historical reports intact:
+        </p>
+        <p id="admin-delete-target" class="admin-delete-target"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="admin-delete-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="btn-confirm-delete-facility" class="btn btn-danger" type="button">Deactivate</button>
+      </div>
     </div>
   </div>
 

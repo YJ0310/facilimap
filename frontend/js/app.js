@@ -11,6 +11,10 @@ import { createFacilityDetailModal } from './detailModal.js';
 import { createAdminDashboard } from './admin.js';
 import { createReportFormController } from './reportForm.js';
 import {
+  createEmbeddedReportPinMap,
+  createMainMapPinPlacement,
+} from './reportPin.js';
+import {
   MAP_MODES,
   normalizeMapMode,
   createMapViewSwitcher,
@@ -47,6 +51,8 @@ const state = {
   detailModal: null,
   adminDashboard: null,
   reportController: null,
+  embeddedPinMap: null,
+  mainPinPlacement: null,
 };
 
 let toastTimer = null;
@@ -153,6 +159,9 @@ function getElements() {
       pinCoordHint: document.getElementById('report-pin-coord-hint'),
       gpsBtn: document.getElementById('btn-report-gps'),
       resetCoordsBtn: document.getElementById('btn-report-reset-coords'),
+      pickOnMainMapBtn: document.getElementById('btn-pick-on-full-map'),
+      pinMap: document.getElementById('report-pin-map'),
+      pinFallback: document.getElementById('report-pin-fallback'),
       photoInput: document.getElementById('report-photo-input'),
       photoError: document.getElementById('report-photo-error'),
       photoPreviewWrap: document.getElementById('report-photo-preview-wrap'),
@@ -163,6 +172,13 @@ function getElements() {
       submitBtn: document.getElementById('btn-submit-report'),
       recentList: document.getElementById('report-recent-list'),
       recentEmpty: document.getElementById('report-recent-empty'),
+    },
+    pinPlacement: {
+      barEl: document.getElementById('pin-placement-bar'),
+      titleEl: document.getElementById('pin-placement-title'),
+      coordsEl: document.getElementById('pin-placement-coords'),
+      confirmBtn: document.getElementById('btn-pin-confirm'),
+      cancelBtn: document.getElementById('btn-pin-cancel'),
     },
     facilityModal: document.getElementById('facility-modal'),
     modalTitle: document.getElementById('modal-title'),
@@ -623,7 +639,50 @@ function switchView(viewName, els) {
 
   if (viewName === 'report') {
     state.reportController?.syncFacilityOptions();
+    if (state.embeddedPinMap?.ensureInit()) {
+      const coords = state.reportController?.getCoordinates();
+      if (coords) {
+        state.embeddedPinMap.setPosition(coords.reported_lat, coords.reported_lng);
+      }
+      window.requestAnimationFrame(() => state.embeddedPinMap.invalidateSize());
+    }
   }
+}
+
+function enterReportFlow(els, { facility = null, forceMainMapPick = false } = {}) {
+  if (facility) {
+    state.pendingReportFacility = facility;
+    updateReportContextBanner(els);
+    state.reportController?.prefillFacility(facility);
+  }
+
+  const wasIn3d = state.mapMode === MAP_MODES.THREE_D;
+  if ((wasIn3d && (state.activeView === 'map' || facility !== null)) || forceMainMapPick) {
+    switchView('map', els);
+    if (wasIn3d && state.viewSwitcher) {
+      state.viewSwitcher.setMode(MAP_MODES.TWO_D, { source: 'report-3d-fallback' });
+      state.mapController?.invalidateSize();
+    }
+
+    const startCoords = facility
+      ? { latitude: facility.latitude, longitude: facility.longitude }
+      : state.reportController?.getCoordinates() ?? {
+          lat: FACILIMAP_CONFIG.defaultCenter[0],
+          lng: FACILIMAP_CONFIG.defaultCenter[1],
+        };
+
+    state.mainPinPlacement?.start(startCoords, { from3D: wasIn3d, facility });
+    showMapToast(
+      els,
+      wasIn3d
+        ? 'Switched from 3D to 2D pin placement — drag pin to mark issue location.'
+        : 'Drag the issue pin or tap anywhere on the 2D map, then confirm.'
+    );
+    return;
+  }
+
+  state.mainPinPlacement?.cancel({ silent: true });
+  switchView('report', els);
 }
 
 function initViewSwitcher(els) {
@@ -667,7 +726,13 @@ function bindEvents(els) {
   els.viewTargetButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.viewTarget;
-      if (target) switchView(target, els);
+      if (!target) return;
+      if (target === 'report') {
+        enterReportFlow(els);
+        return;
+      }
+      state.mainPinPlacement?.cancel({ silent: true });
+      switchView(target, els);
     });
   });
 
@@ -733,6 +798,9 @@ function bindEvents(els) {
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
+      if (state.mainPinPlacement?.cancel()) {
+        return;
+      }
       if (state.adminDashboard?.closeTopModal()) {
         return;
       }
@@ -778,10 +846,7 @@ function bootstrap() {
       selectFacility(facility.facility_id, els, { fromMarker: true });
     },
     onReportIssue: (facility) => {
-      state.pendingReportFacility = facility;
-      updateReportContextBanner(els);
-      state.reportController?.prefillFacility(facility);
-      switchView('report', els);
+      enterReportFlow(els, { facility });
     },
     onClose: () => {
       activeDetailController?.abort();
@@ -805,9 +870,44 @@ function bootstrap() {
     apiBaseUrl: FACILIMAP_CONFIG.apiBaseUrl,
     getFacilities: () => state.facilities,
     defaultCenter: FACILIMAP_CONFIG.defaultCenter,
+    onCoordinatesChange: (coords) => {
+      state.embeddedPinMap?.setPosition(coords.reported_lat, coords.reported_lng);
+    },
+    onRequestMainMapPick: () => {
+      enterReportFlow(els, { forceMainMapPick: true });
+    },
     onReportSubmitted: () => {
       state.pendingReportFacility = null;
       updateReportContextBanner(els);
+    },
+  });
+
+  state.embeddedPinMap = createEmbeddedReportPinMap({
+    containerEl: els.report.pinMap,
+    fallbackEl: els.report.pinFallback,
+    config: FACILIMAP_CONFIG,
+    initialCoords: state.reportController.getCoordinates(),
+    onPinMove: (lat, lng, source) => {
+      const label = source === 'marker-drag' ? '2D pin dragged' : '2D map clicked';
+      state.reportController?.setCoordinates(lat, lng, label, { silentCallback: true });
+    },
+  });
+
+  state.mainPinPlacement = createMainMapPinPlacement({
+    mapController: state.mapController,
+    config: FACILIMAP_CONFIG,
+    barEl: els.pinPlacement.barEl,
+    titleEl: els.pinPlacement.titleEl,
+    coordsEl: els.pinPlacement.coordsEl,
+    confirmBtn: els.pinPlacement.confirmBtn,
+    cancelBtn: els.pinPlacement.cancelBtn,
+    onConfirm: (coords, meta) => {
+      const label = meta?.from3D ? '2D pin (from 3D)' : '2D map pin';
+      state.reportController?.setCoordinates(coords.reported_lat, coords.reported_lng, label);
+      switchView('report', els);
+    },
+    onCancel: () => {
+      showMapToast(els, 'Issue pin placement cancelled.');
     },
   });
 
@@ -853,8 +953,10 @@ function bootstrap() {
     },
     getAdminState: () => state.adminDashboard?.getState() ?? null,
     getReporterToken: () => state.reportController?.getReporterToken() ?? null,
+    getReportedCoordinates: () => state.reportController?.getCoordinates() ?? null,
     setReportCoordinates: (lat, lng, label) =>
       state.reportController?.setCoordinates(lat, lng, label) ?? false,
+    start2dPinPlacement: (opts = {}) => enterReportFlow(els, { ...opts, forceMainMapPick: true }),
     refreshCategories: () => loadCategoriesFromApi(els),
     refreshFacilities: () => loadFacilitiesFromApi(els),
     selectFacility: (id) => selectFacility(id, els),
@@ -871,6 +973,8 @@ function bootstrap() {
       detailModal: undefined,
       adminDashboard: undefined,
       reportController: undefined,
+      embeddedPinMap: undefined,
+      mainPinPlacement: undefined,
     }),
     switchView: (viewName) => switchView(viewName, els),
   };

@@ -11,6 +11,7 @@ import { createFacilityDetailModal } from './detailModal.js';
 import { createAdminDashboard } from './admin.js';
 import { createAdminReviewQueue } from './reviewQueue.js';
 import { createReportFormController } from './reportForm.js';
+import { createMyReports } from './myReports.js';
 import {
   createEmbeddedReportPinMap,
   createMainMapPinPlacement,
@@ -53,6 +54,7 @@ const state = {
   adminDashboard: null,
   reviewQueue: null,
   reportController: null,
+  myReports: null,
   embeddedPinMap: null,
   mainPinPlacement: null,
 };
@@ -204,6 +206,12 @@ function getElements() {
       submitBtn: document.getElementById('btn-submit-report'),
       recentList: document.getElementById('report-recent-list'),
       recentEmpty: document.getElementById('report-recent-empty'),
+    },
+    myReports: {
+      list: document.getElementById('my-reports-list'),
+      filter: document.getElementById('my-reports-filter'),
+      refresh: document.getElementById('my-reports-refresh'),
+      feedback: document.getElementById('my-reports-feedback'),
     },
     pinPlacement: {
       barEl: document.getElementById('pin-placement-bar'),
@@ -654,6 +662,9 @@ function initCampusMap(els) {
 }
 
 function switchView(viewName, els) {
+  if (state.activeView === 'my-reports' && viewName !== 'my-reports') {
+    state.myReports?.deactivate();
+  }
   state.activeView = viewName;
 
   els.viewSections.forEach((section) => {
@@ -680,6 +691,10 @@ function switchView(viewName, els) {
 
   if (viewName === 'admin') {
     state.adminDashboard?.activate();
+  }
+
+  if (viewName === 'my-reports') {
+    state.myReports?.load();
   }
 
   if (viewName === 'report') {
@@ -987,6 +1002,14 @@ function bootstrap() {
     },
   });
 
+  if (els.myReports.list) {
+    state.myReports = createMyReports({
+      els: els.myReports,
+      apiBaseUrl: FACILIMAP_CONFIG.apiBaseUrl,
+      getReporterToken: state.reportController.getReporterToken,
+    });
+  }
+
   state.embeddedPinMap = createEmbeddedReportPinMap({
     containerEl: els.report.pinMap,
     fallbackEl: els.report.pinFallback,
@@ -1080,6 +1103,7 @@ function bootstrap() {
       adminDashboard: undefined,
       reviewQueue: undefined,
       reportController: undefined,
+      myReports: undefined,
       embeddedPinMap: undefined,
       mainPinPlacement: undefined,
     }),

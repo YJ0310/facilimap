@@ -414,6 +414,42 @@ export function buildReportsUrl(baseUrl) {
   return `${normalizeBaseUrl(baseUrl)}/reports`;
 }
 
+function reporterHeaders(token) {
+  const cleanToken = String(token ?? '').trim();
+  if (!cleanToken) {
+    throw new Error('Anonymous reporter token is required.');
+  }
+  return { 'X-Reporter-Token': cleanToken };
+}
+
+export async function fetchMyReports({ baseUrl, reporterToken, signal } = {}) {
+  const reports = await requestJson(`${buildReportsUrl(baseUrl)}/mine`, {
+    headers: reporterHeaders(reporterToken),
+    signal,
+    fallbackMessage: 'Failed to load My Reports',
+  });
+  if (!Array.isArray(reports)) {
+    throw new Error('Unexpected response format from GET /api/reports/mine');
+  }
+  return reports;
+}
+
+export async function fetchMyReportPhoto({ baseUrl, reporterToken, reportId, signal } = {}) {
+  const id = validateReportId(reportId);
+  const response = await fetch(`${buildReportsUrl(baseUrl)}/${id}/photo`, {
+    headers: { Accept: 'image/jpeg, image/png', ...reporterHeaders(reporterToken) },
+    signal,
+  });
+  if (!response.ok) {
+    throw createApiError(response, await parseJsonSafe(response), 'Failed to load report photo');
+  }
+  const contentType = response.headers.get('Content-Type')?.split(';', 1)[0].toLowerCase();
+  if (!ALLOWED_REPORT_PHOTO_TYPES.includes(contentType)) {
+    throw new Error('Unexpected report photo type.');
+  }
+  return response.blob();
+}
+
 /**
  * Validate an optional report photo attachment (JPEG/PNG up to 5 MB).
  * @param {File | { type?: string, size?: number, name?: string } | null | undefined} file
@@ -501,10 +537,7 @@ export async function submitIssueReport({
   photoFile = null,
   signal,
 } = {}) {
-  const cleanToken = String(reporterToken ?? '').trim();
-  if (!cleanToken) {
-    throw new Error('Anonymous reporter token is required.');
-  }
+  const headers = reporterHeaders(reporterToken);
 
   const payload = buildReportPayload(report);
   const photoCheck = validateReportPhoto(photoFile);
@@ -530,7 +563,7 @@ export async function submitIssueReport({
 
   const responsePayload = await requestJson(buildReportsUrl(baseUrl), {
     method: 'POST',
-    headers: { 'X-Reporter-Token': cleanToken },
+    headers,
     body,
     signal,
     fallbackMessage: 'Failed to submit issue report',

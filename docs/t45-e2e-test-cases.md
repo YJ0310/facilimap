@@ -1,6 +1,6 @@
 # T45 · FaciliMap End-to-End Test Cases
 
-Phase 1 covers Modules 01–02. The December 13 regression below adds checks for the integrated report form and 3D fallback. Complete the server-side reporting cases after T54 and T35. Run the complete suite on `dev` during T46.
+Phase 1 covers Modules 01–02. The December 13 regression adds report form and 3D fallback checks. The December 20 T46 follow-up covers the live Verify Now action and the report lifecycle on `dev` after T54 and T35 landed.
 
 ## Setup
 
@@ -80,6 +80,20 @@ Same `dev` commit, tested with a fresh disposable SQLite database and a local ad
 | E2E-08 | Pass | Created a Water Dispenser in Maintenance status with Block A, Level 1, coordinates `3.12821, 101.65048`, and hours `08:00 - 18:00`. After reload, the admin list contained exactly one matching record. The public map detail showed the same ID, fields, and status. |
 | E2E-09 | Pass | Saved Block B, Level 2, and hours `09:00 - 17:00`. The admin list after reload and the public detail showed the updated values. Facility ID 1015, coordinates, category, and Maintenance status were retained. |
 | E2E-10 | Blocked in browser | The admin row offered Edit and Deactivate, and the edit dialog offered Save Changes. Neither offered a Verify Now control. The standard local admin verification API set `last_verified_at` from null to `2026-12-13T04:53:34.837Z`. After reload, both the admin list and signed-out public detail showed `2026-12-13 04:53 UTC`. Re-run the button flow after the UI action is available. |
+
+## December 20 T46 follow-up on `dev`
+
+Commit `5567aca14c8515df8fc9b017a804c1b018b126ad`. Local Chromium, Node.js 24, disposable SQLite database initialized with `node database/seed.cjs --edge`, and a synthetic 48 × 48 JPEG.
+
+| Scope | Result | Evidence |
+| --- | --- | --- |
+| E2E-10 · Verify Now | Pass | Fixture 9001 started as Not yet verified. In Admin Edit, Verify Now saved `2026-12-19T18:20:41.939Z`. The admin list after reload and signed-out public detail both showed `2026-12-19 18:20 UTC` (December 20, 02:20 Singapore time). |
+| E2E-11/12 · Linked report, pin and consent | Pass | The report form kept facility 9001 linked after the pin moved to `3.12771, 101.65101`. Submit was disabled before consent. The JPEG preview appeared and the browser submitted report #1 as Pending after consent. The admin queue showed the submitted coordinates and description. |
+| T38 · My Reports | Blocked in browser | My Reports showed the Upcoming T38 placeholder before and after reload. A separate no-photo API fixture with a custom location was accepted. The same test reporter's `GET /api/reports/mine` showed Pending after creation and Resolved after admin review. The API returned the original coordinates, location label, and no-photo state. |
+| T39 · Admin photo preview | Fail | Preview Photo opened the dialog and displayed Not found. For the same report, the canonical media route returned 200 with `image/jpeg` for the local admin, while the frontend fallback route returned 404. [Issue #39](https://github.com/YJ0310/facilimap/issues/39) |
+| T35/T39 · Admin review and persistence | Pass | In the browser queue, Verify moved report #1 from Pending to In Review. Resolve moved it to Resolved. Both audit transitions and the final status were visible after reload. |
+
+The included automated suites passed 82 checks: 62 backend checks and 20 database and frontend Verify Now checks. This targeted run covers the report lifecycle and the prior E2E-10 blocker. The full T46 suite and staging regression remain separate run entries.
 
 ## T46 run notes
 

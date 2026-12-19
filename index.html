@@ -448,7 +448,7 @@
           <aside class="report-side-stack" aria-label="Recent report receipts">
             <section class="report-card">
               <h2>Session Submissions</h2>
-              <p class="admin-subtitle">Reports submitted from this browser remain linked to your anonymous token for T38 tracking.</p>
+              <p class="admin-subtitle">Open My Reports to track submissions from this browser.</p>
               <ul id="report-recent-list" class="report-recent-list"></ul>
               <div id="report-recent-empty" class="admin-table-empty">
                 No reports submitted in this session yet.
@@ -459,13 +459,28 @@
       </div>
     </section>
 
-    <!-- Screen 3 Placeholder: My Reports Tracker -->
-    <section id="view-my-reports" class="view-section view-placeholder" aria-label="My Reports View" hidden>
-      <div class="placeholder-card">
-        <span class="placeholder-badge">Upcoming · T38</span>
-        <h1>My Reports Tracker</h1>
-        <p>Submitted campus facility reports and status progress updates will appear here.</p>
-        <button type="button" class="btn btn-primary" data-view-target="map">&larr; Back to Map</button>
+    <section id="view-my-reports" class="view-section report-view" aria-labelledby="my-reports-heading" hidden>
+      <div class="report-container">
+        <header class="admin-topbar">
+          <div>
+            <h1 id="my-reports-heading">My Reports</h1>
+            <p class="admin-subtitle">Track reports submitted from this browser.</p>
+          </div>
+          <button type="button" class="btn btn-primary" data-view-target="report">Submit a report</button>
+        </header>
+        <div class="my-reports-toolbar">
+          <label for="my-reports-filter">Status</label>
+          <select id="my-reports-filter" class="admin-select">
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="in_review">In Review</option>
+            <option value="resolved">Resolved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <button type="button" class="btn btn-secondary" id="my-reports-refresh">Refresh reports</button>
+        </div>
+        <p id="my-reports-feedback" class="admin-feedback-banner" role="status" hidden></p>
+        <ul id="my-reports-list" class="my-reports-list"></ul>
       </div>
     </section>
 

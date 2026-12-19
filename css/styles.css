@@ -2173,6 +2173,86 @@ a:focus-visible {
   font-size: 1.05rem;
 }
 
+.my-reports-toolbar,
+.my-report-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.my-reports-toolbar {
+  margin-bottom: 16px;
+}
+
+.my-reports-toolbar label {
+  font-weight: 600;
+}
+
+.my-reports-list {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.my-report {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.my-report-heading {
+  justify-content: space-between;
+}
+
+.my-report-heading h2 {
+  margin: 0;
+}
+
+.my-report-location {
+  margin: 6px 0 2px;
+  font-weight: 600;
+}
+
+.my-report-description {
+  white-space: pre-wrap;
+}
+
+.my-report-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 0 0 12px;
+  list-style: none;
+  color: var(--ink-secondary);
+  font-size: 0.85rem;
+}
+
+.my-report-progress li {
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+
+.my-report-progress [aria-current="step"] {
+  font-weight: 700;
+  color: var(--ink-primary);
+  outline: 1px solid var(--border-default);
+}
+
+.my-report-photo {
+  margin-top: 12px;
+}
+
+.my-report-photo img {
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+}
+
 .report-side-stack {
   display: flex;
   flex-direction: column;

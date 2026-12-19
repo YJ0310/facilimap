@@ -118,6 +118,19 @@ Tested application commit `5567aca14c8515df8fc9b017a804c1b018b126ad` in Chromium
 
 **T46 status:** In Progress pending the T38 browser path and T43 prerequisite. Confirmed failures are tracked in #27, #39, #41, #42, and #43. Staging deployment and its regression are tracked under T48.
 
+## December 20 T46 recheck of T38 and T43
+
+The sprint tracker still showed both tasks as Todo without a progress note or PR link. GitHub showed `dev` at `5567aca14c8515df8fc9b017a804c1b018b126ad`, the same application commit used for the earlier T46 regression.
+
+| Case | Result | Evidence |
+| --- | --- | --- |
+| T38 · My Reports in Chromium | Blocked | Submitted a report for Block A L1 Toilet and saw a Pending receipt. Opening My Reports in the same browser still showed Upcoming · T38 and no report list. Ticket details, status badges, and the reporter-side image preview remain unavailable in the UI. |
+| T38 · Reporter API and image | Pass | An empty reporter list became one entry after posting a synthetic JPEG report. `GET /api/reports/mine` returned the correct report ID, facility, and Pending status. The same reporter retrieved its JPEG with HTTP 200 and `Cache-Control: private, no-store`. The list showed Resolved after the valid admin transitions. |
+| T43 · Live API error format | Pass for the checked routes | An unsupported report-list query (400), a missing reporter token (401), a missing facility (404), an invalid review transition (409), and an unsupported report content type (415) all returned JSON with a nonempty `error` string. The 409 left the report available for valid review. |
+| T43 · Existing broader coverage | Pass for the suites; task still Todo | The 32 targeted checks across app, auth, reporter list, media, submission, admin review list, and status all passed. They exercised the eight documented status codes across representative routes, including 403, 413, 429, and 500. Full cross-route standardization and shared input sanitization still await the T43 changes. |
+
+T46 remains In Progress pending the T38 browser regression and the T43 prerequisite on an updated `dev`.
+
 ## T46 run notes
 
 Record Pass, Fail, or Blocked for each case. For Fail or Blocked, include the actual result, reproduction steps or missing prerequisite, and evidence. Link GitHub Issues for confirmed bugs and include elapsed seconds for E2E-02.

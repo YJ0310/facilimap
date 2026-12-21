@@ -1609,6 +1609,7 @@ a:focus-visible {
   /* Reserve the right end of the 3D toolbar row for Report. */
   .map-stage:has(.map-3d-stage:not([hidden])) .fab-report-btn {
     inset: 56px 12px auto auto;
+    z-index: 660;
   }
 }
 

@@ -16,7 +16,7 @@ The table names follow the repository README. The field names below are proposed
 | --- | --- | --- |
 | `CATEGORY` | `category_id`, `name`, `icon_key` | Category identifier, display name, and marker lookup key. T07 defines Motorcycle Parking, Water Dispenser, and Toilet. |
 | `FACILITY` | `facility_id`, `category_id`, `name`, `building`, `floor`, `latitude`, `longitude`, `opening_hours`, `status`, `last_verified_at`, `last_verified_by` (T23) | Facility identifier, category, display name, location and coordinates, hours, operational status, and the most recent verification time and admin actor. |
-| `ISSUE_REPORT` | `report_id`, `reporter_user_id`, `facility_id`, `description`, `latitude`, `longitude`, `photo_ref`, `status`, `created_at` | Report identifier, reporter, linked facility when applicable, issue details, submitted pin location, optional photo reference, current status, and submission time. |
+| `ISSUE_REPORT` | `report_id`, `reporter_user_id`, `reporter_token_hash` (T54), `facility_id`, `custom_location` (T54), `description`, `reported_lat` (T54), `reported_lng` (T54), `photo_ref`, `status`, `created_at` | Report identifier, legacy user or SHA-256 anonymous reporter token hash (XOR `CHECK`), linked facility or free-text `custom_location`, issue details, submitted pin coordinates, optional private photo reference, current status, and submission time. |
 | `ADMIN_REVIEW_LOG` | `review_id`, `report_id`, `admin_user_id`, `previous_status`, `new_status`, `reviewed_at` | One review event, including the report reviewed, the reviewing administrator, the status change, and its timestamp. |
 | `USER` | `user_id`, `role` | Stable account identifier and the role used to distinguish regular users from administrators. |
 
@@ -27,19 +27,19 @@ The table names follow the repository README. The field names below are proposed
 - A report belongs to its submitting user and can reference a facility where applicable.
 - Each review event references one report and one administrator from `USER`. A report can have multiple review events. `ISSUE_REPORT` holds the current status and `ADMIN_REVIEW_LOG` records the changes.
 
-## T54 report migration handoff
+## T54 report migration reconciliation (Synced in T40)
 
-The current `dev` schema retains the T08 report model. This section records the target fields from T54 and the current T36/T37 form contract. Confirm final storage names, nullability, and backfill rules against the migration SQL before updating the table definitions above.
+`database/schema.sql`, `database/migrate_t54.cjs`, `backend/src/report-submission.js`, `backend/src/my-reports.js`, and `backend/src/admin-reports.js` now implement the T54 report model on `dev`:
 
-| Concern | Current schema or form | T54 alignment |
+| Concern | Physical schema (`database/schema.sql`) | API & Frontend Alignment |
 | --- | --- | --- |
-| Anonymous reporter | `ISSUE_REPORT.reporter_user_id` references `USER`. T36 sends an anonymous reporter identifier with the report request. | The planned `reporter_token_hash` represents the report's anonymous owner. Confirm the treatment of existing user-linked reports and how the original token is kept out of stored report data. |
-| Linked facility | `facility_id` is a nullable foreign key. T36 offers a facility selection and a general campus option. | Preserve existing facility links through the rebuild. Confirm how a general report is represented when `facility_id` is absent. |
-| Free-text location | The current report table has no `custom_location` column. | `custom_location` is planned for a reporter-supplied location label. Confirm which flows require it and the API field used to submit it. |
-| Reported coordinates | SQLite stores `latitude` and `longitude`. The form displays `reported_lat` and `reported_lng`; its submission client currently sends `latitude` and `longitude`. | Align the T54 coordinate columns and API mapping. Preserve the reporter's chosen pin, including when a linked facility has different stored coordinates. |
-| Report status and review history | The current report and review-log schema uses `pending`, `in_review`, `resolved`, and `rejected`. | Reconcile the stored values and historical review rows with the T35 workflow before documenting exact status mappings. |
+| Anonymous reporter | `reporter_user_id` (nullable `USER` FK) and `reporter_token_hash` (nullable 64-char lowercase hex SHA-256) with XOR `CHECK`. | `POST /api/reports` hashes `X-Reporter-Token` via `hashReporterToken()` and stores only `reporter_token_hash`; `GET /api/reports/my` scopes by token hash. |
+| Linked facility vs general report | `facility_id` is a nullable `FACILITY` FK (`ON DELETE RESTRICT`). | `parseReportInput()` requires either a valid `facility_id` or non-empty `custom_location` (`1–200` chars). |
+| Free-text location | `custom_location` (`TEXT`, nullable). | Supported by `POST /api/reports`, `GET /api/reports/my`, and `GET /api/admin/reports`; legacy pre-T54 rows migrate with `custom_location = NULL`. |
+| Reported coordinates | `reported_lat` and `reported_lng` (`REAL`, range-checked). | `POST /api/reports` accepts `reported_lat`/`reported_lng` (preferred) or legacy `latitude`/`longitude`; `GET /api/admin/reports` exposes `reported_lat`/`reported_lng` (and legacy aliases `latitude`/`longitude`). |
+| Report status & review history | `status` in `ISSUE_REPORT` and `previous_status`/`new_status` in `ADMIN_REVIEW_LOG` use `pending`, `in_review`, `resolved`, `rejected`. | T35 (`report-status.js`) and T34 (`admin-reports.js`) map API aliases `submitted -> pending` and `verified -> in_review` while retaining all existing review logs across `migrate_t54.cjs`. |
 
-The D2 mapping remains `ISSUE_REPORT` and `ADMIN_REVIEW_LOG`. Verify that the migration retains report IDs and existing review-log links. Confirm that the final schema and API use the same coordinate and status names.
+The D2 mapping remains `ISSUE_REPORT` and `ADMIN_REVIEW_LOG`. `database/migrate_t54.cjs` preserves all report IDs, photo references, coordinates, statuses, and `ADMIN_REVIEW_LOG` foreign keys. See [T40 Requirement & Survey Sync](t40-req-sync-findings.md) for the full T11 + T54 + T52 reconciliation.
 
 ## Sources
 

@@ -43,6 +43,12 @@ DK1, DK2, and MM1–MM4 are shown as orientation points. Coordinates refer to th
 
 `database/seed_facilities.json` contains all 14 mapped T07 facilities above. Every record uses `"status": "operational"` as the baseline default to satisfy `FACILITY.status NOT NULL` in `database/schema.sql`, while `opening_hours` remains `null` for indoor facilities until confirmed. The `category` value is the corresponding T07 icon key (`toilet`, `water_dispenser`, `motorcycle_parking`). T13 can resolve the category key to its database ID directly. Keep the coordinate provenance in this file when refreshing the seed after on-site verification.
 
+## T40 / T52 3D layout sync note
+
+- After T52 aligned `frontend/3d-floorplan.html` to the faculty evacuation floor maps, `t-a2`, `t-a3`, `w-a2`, and `w-a3` moved to the south-west wing of Block A L2/L3 in 3D (`33–49 m` offset from the pre-T52 provisional `planToGps` estimates above).
+- On Block B L1 (`B1`), the evacuation map uses `MM3`, `MM5`, and `MM6` (removing `MM4`), and maps `t-b1` (`1004`) to `Men's Toilet` (`B1 M-WC`, north) and `t-b1-central` (`1005`) to `Ladies' Toilet` (`B1 L-WC`, central).
+- See [T40 Requirement & Survey Sync](t40-req-sync-findings.md) for the complete T11 + T54 + T52 reconciliation table.
+
 ## Sources
 
 - Spirit Systems, *WIA2006 FaciliMap Requirements Gathering Results & Output Report*, pp. 3–5.

@@ -1411,7 +1411,8 @@ a:focus-visible {
 
   .map-3d-actions {
     top: 56px;
-    right: 12px;
+    left: 12px;
+    right: 64px;
     gap: 6px;
   }
 
@@ -1612,6 +1613,12 @@ a:focus-visible {
     padding: 0 8px;
     font-size: 0.78rem;
   }
+
+  /* Reserve the right end of the 3D toolbar row for Report. */
+  .map-stage:has(.map-3d-stage:not([hidden])) .fab-report-btn {
+    inset: 56px 12px auto auto;
+    z-index: 660;
+  }
 }
 
 @media (pointer: coarse) {
@@ -1653,11 +1660,7 @@ a:focus-visible {
   }
 
   .map-3d-actions {
-    top: 56px;
     left: 10px;
-    right: auto;
-    max-width: calc(100vw - 88px);
-    gap: 6px;
   }
 
   .map-control-btn {

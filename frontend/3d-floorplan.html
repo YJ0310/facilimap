@@ -838,46 +838,49 @@
     ];
 
     // Terrain baseGround: Block B = 0m, Block A = +2.87m (Google Elevation verified)
+    // T52: Aligned against FCSIT faculty evacuation floor maps (B1-B3, A1-A3, bridges & stairs)
     const FLOORS = {
       B1: {
         baseGround: 0, localLevel: 0, block: 'Block B', label: 'Level 1',
-        slab: { x1: 16, y1: 28, x2: 46, y2: 68, hole: { x1: 26, y1: 42, x2: 36, y2: 55 } },
+        slab: { x1: 16, y1: 28, x2: 46, y2: 68, hole: { x1: 30.8, y1: 37.5, x2: 37.0, y2: 54.5 } },
         semi: { cx: 16, cy: 48, r: 15, name: 'Dewan Kuliah', code: 'DK1 / DK2' },
-        trees: [{ x: 28, y: 45 }, { x: 34, y: 46 }, { x: 29, y: 53 }],
+        trees: [{ x: 32.2, y: 46.0 }, { x: 35.4, y: 50.0 }, { x: 32.5, y: 52.5 }],
         rooms: [
-          { name: 'Makmal Mikro 3', code: 'MM3', x1: 17, y1: 29, x2: 26, y2: 36, kind: 'lab', bldg: 'Block B', door: 'n' },
-          { name: 'Makmal Mikro 4', code: 'MM4', x1: 27, y1: 29, x2: 35, y2: 36, kind: 'lab', bldg: 'Block B', door: 'n' },
-          { name: 'Main Entrance', code: 'B1 ENTRY', x1: 35.5, y1: 28.5, x2: 38.5, y2: 32, kind: 'circ', bldg: 'Block B', open: true },
-          { name: 'Meeting Room', code: 'MR', x1: 38.5, y1: 29, x2: 45, y2: 36, kind: 'office', bldg: 'Block B', door: 'w' },
-          { name: '🛗 Lift', code: 'B-LIFT', x1: 19, y1: 38.5, x2: 22, y2: 41.5, kind: 'circ', bldg: 'Block B', door: 's' },
-          { name: '🪜 Stairs', code: 'B-CORE', x1: 22.5, y1: 38.5, x2: 25.5, y2: 41.5, kind: 'circ', bldg: 'Block B', door: 's' },
-          { name: 'Toilets (Central)', code: 'WC', x1: 19, y1: 44, x2: 24.5, y2: 49, kind: 'toilet', bldg: 'Block B', door: 'e' },
-          { name: 'Service Room', code: 'SRV', x1: 19, y1: 49.5, x2: 24.5, y2: 53.5, kind: 'service', bldg: 'Block B', door: 'e' },
-          { name: 'Landscape', code: 'COURTYARD', x1: 26, y1: 42, x2: 36, y2: 55, kind: 'green', bldg: 'Block B', open: true },
-          { name: 'Pondok', code: 'GAZEBO', x1: 31, y1: 48, x2: 35, y2: 52.5, kind: 'social', bldg: 'Block B', door: 'w' },
-          { name: 'Makmal Mikro 5', code: 'MM5', x1: 38.5, y1: 40, x2: 45, y2: 48, kind: 'lab', bldg: 'Block B', door: 'w' },
-          { name: 'Makmal Mikro 6', code: 'MM6', x1: 38.5, y1: 50, x2: 45, y2: 58, kind: 'lab', bldg: 'Block B', door: 'w' },
-          { name: 'Bilik Tutorial 1–3', code: 'BT1–3', x1: 38.5, y1: 60, x2: 45, y2: 67, kind: 'lecture', bldg: 'Block B', door: 'w' },
-          { name: 'Toilets (NW)', code: 'B1 WC', x1: 18, y1: 59, x2: 25, y2: 66.5, kind: 'toilet', bldg: 'Block B', door: 's' },
-          { name: '🪜 NW Stairs', code: 'B-NW', x1: 25.5, y1: 62, x2: 28.5, y2: 66.5, kind: 'circ', bldg: 'Block B', door: 's' },
-          { name: 'KK8 Entrance', code: 'NORTH', x1: 29, y1: 63, x2: 36, y2: 67.5, kind: 'circ', bldg: 'Block B', open: true },
+          { name: '🪜 NW Stairs', code: 'B-NW', x1: 18.5, y1: 61.5, x2: 23.5, y2: 66.5, kind: 'circ', bldg: 'Block B', door: 's' },
+          { name: 'Makmal Mikro 5', code: 'MM5', x1: 24.0, y1: 59.5, x2: 32.0, y2: 65.5, kind: 'lab', bldg: 'Block B', door: 'e' },
+          { name: "Men's Toilet", code: 'B1 M-WC', x1: 24.0, y1: 54.5, x2: 32.0, y2: 59.0, kind: 'toilet', bldg: 'Block B', door: 'e' },
+          { name: 'Lecturer Rooms', code: 'STAFF-N', x1: 37.5, y1: 59.0, x2: 45.5, y2: 66.5, kind: 'office', bldg: 'Block B', door: 'w' },
+          { name: 'Makmal Mikro 6', code: 'MM6', x1: 37.5, y1: 51.5, x2: 45.5, y2: 58.5, kind: 'lab', bldg: 'Block B', door: 'w' },
+          { name: 'Makmal Mikro 3', code: 'MM3', x1: 16.5, y1: 50.5, x2: 22.8, y2: 57.5, kind: 'lab', bldg: 'Block B', door: 'n' },
+          { name: "Ladies' Toilet", code: 'B1 L-WC', x1: 23.0, y1: 47.0, x2: 29.5, y2: 52.0, kind: 'toilet', bldg: 'Block B', door: 'e' },
+          { name: 'Bilik Teknikal', code: 'TECH', x1: 23.0, y1: 41.5, x2: 29.5, y2: 46.5, kind: 'service', bldg: 'Block B', door: 'e' },
+          { name: 'Landscape', code: 'COURTYARD', x1: 30.8, y1: 37.5, x2: 37.0, y2: 54.5, kind: 'green', bldg: 'Block B', open: true },
+          { name: 'Pondok', code: 'GAZEBO', x1: 32.8, y1: 38.5, x2: 36.8, y2: 42.5, kind: 'social', bldg: 'Block B', door: 'w' },
+          { name: 'Exit (to Block A)', code: 'B1 LINK', x1: 39.0, y1: 46.5, x2: 46.0, y2: 50.5, kind: 'circ', bldg: 'Block B', open: true },
+          { name: 'Lecturer Rooms', code: 'STAFF-S', x1: 37.5, y1: 37.5, x2: 45.5, y2: 45.5, kind: 'office', bldg: 'Block B', door: 'w' },
+          { name: 'Landscape', code: 'GARDEN', x1: 17.5, y1: 38.5, x2: 21.5, y2: 42.0, kind: 'green', bldg: 'Block B', open: true },
+          { name: 'Exit', code: 'SOUTH EXIT', x1: 17.5, y1: 28.5, x2: 21.0, y2: 34.0, kind: 'circ', bldg: 'Block B', open: true },
+          { name: '🪜 Stairs', code: 'B-CORE', x1: 25.5, y1: 31.5, x2: 30.5, y2: 36.5, kind: 'circ', bldg: 'Block B', door: 'n' },
+          { name: 'Main Entrance', code: 'B1 ENTRY', x1: 31.0, y1: 28.5, x2: 37.0, y2: 33.5, kind: 'circ', bldg: 'Block B', open: true },
+          { name: 'Meeting Room', code: 'MR', x1: 37.5, y1: 29.0, x2: 45.5, y2: 37.0, kind: 'office', bldg: 'Block B', door: 'w' },
         ],
       },
       B2: {
         baseGround: 0, localLevel: 1, block: 'Block B', label: 'Level 2',
-        slab: { x1: 16, y1: 29, x2: 46, y2: 67, hole: { x1: 26, y1: 43, x2: 35, y2: 54 } },
+        slab: { x1: 16, y1: 29, x2: 46, y2: 67 },
         trees: [],
         rooms: [
-          { name: 'Bilik Seminar 3', code: 'BS3', x1: 17, y1: 30, x2: 24, y2: 40, kind: 'lecture', bldg: 'Block B', door: 'e' },
-          { name: 'Makmal Mikro 7', code: 'MM7', x1: 27, y1: 30, x2: 35, y2: 40, kind: 'lab', bldg: 'Block B', door: 'n' },
-          { name: 'Makmal Mikro 8', code: 'MM8', x1: 37.5, y1: 30, x2: 45, y2: 41, kind: 'lab', bldg: 'Block B', door: 'w' },
-          { name: 'Student Lounge', code: 'SOCIAL', x1: 17, y1: 43, x2: 24, y2: 55, kind: 'social', bldg: 'Block B', door: 'e' },
-          { name: 'Bilik Tutorial 4–5', code: 'BT4–5', x1: 37.5, y1: 43, x2: 45, y2: 54, kind: 'lecture', bldg: 'Block B', door: 'w' },
-          { name: '🛗 Lift', code: 'B-LIFT', x1: 19, y1: 57, x2: 22, y2: 60, kind: 'circ', bldg: 'Block B', door: 's' },
-          { name: '🪜 Stairs', code: 'B-CORE', x1: 22.5, y1: 57, x2: 25.5, y2: 60, kind: 'circ', bldg: 'Block B', door: 's' },
-          { name: '🪜 NW Stairs', code: 'B-NW', x1: 17, y1: 62, x2: 20, y2: 66, kind: 'circ', bldg: 'Block B', door: 'e' },
-          { name: '🪜 East Stairs', code: 'B-EAST', x1: 28, y1: 57, x2: 33, y2: 65.5, kind: 'circ', bldg: 'Block B', door: 's' },
-          { name: 'Toilets B2', code: 'B2 WC', x1: 35, y1: 57, x2: 44, y2: 65.5, kind: 'toilet', bldg: 'Block B', door: 's' },
+          { name: "Lecturer's Room", code: 'STAFF-NW', x1: 16.5, y1: 48.0, x2: 21.5, y2: 66.0, kind: 'office', bldg: 'Block B', door: 'e' },
+          { name: 'Bilik Seminar 3', code: 'BS3', x1: 16.5, y1: 38.5, x2: 21.5, y2: 47.0, kind: 'lecture', bldg: 'Block B', door: 'e' },
+          { name: "Lecturer's Room", code: 'STAFF-SW', x1: 16.5, y1: 30.0, x2: 21.5, y2: 38.0, kind: 'office', bldg: 'Block B', door: 'e' },
+          { name: '🛗 Lift', code: 'B-LIFT', x1: 22.0, y1: 29.5, x2: 25.0, y2: 33.5, kind: 'circ', bldg: 'Block B', door: 'n' },
+          { name: '🪜 Stairs', code: 'B-CORE', x1: 25.5, y1: 32.0, x2: 30.5, y2: 36.5, kind: 'circ', bldg: 'Block B', door: 'n' },
+          { name: 'Student Lounge', code: 'SOCIAL', x1: 27.0, y1: 41.5, x2: 37.5, y2: 50.0, kind: 'social', bldg: 'Block B', door: 'n' },
+          { name: '🪜 NW Stairs', code: 'B-NW', x1: 24.5, y1: 61.5, x2: 29.5, y2: 66.0, kind: 'circ', bldg: 'Block B', door: 's' },
+          { name: 'Toilet', code: 'B2 WC', x1: 26.5, y1: 53.0, x2: 30.5, y2: 59.0, kind: 'toilet', bldg: 'Block B', door: 's' },
+          { name: 'Makmal Mikro 7', code: 'MM7', x1: 31.0, y1: 59.0, x2: 45.5, y2: 66.0, kind: 'lab', bldg: 'Block B', door: 'w' },
+          { name: 'Makmal Mikro 8', code: 'MM8', x1: 39.0, y1: 38.5, x2: 45.5, y2: 58.5, kind: 'lab', bldg: 'Block B', door: 'w' },
+          { name: '🪜 East Stairs', code: 'B-EAST', x1: 39.5, y1: 33.0, x2: 44.5, y2: 37.5, kind: 'circ', bldg: 'Block B', door: 'n' },
         ],
       },
       B3: {
@@ -885,15 +888,15 @@
         slab: { x1: 16, y1: 30, x2: 46, y2: 66 },
         trees: [],
         rooms: [
-          { name: 'Stroustrup Lab 1', code: 'SL1', x1: 17, y1: 31, x2: 29, y2: 51, kind: 'lab', bldg: 'Block B', door: 'e' },
-          { name: 'Stroustrup Lab 2', code: 'SL2', x1: 32.5, y1: 31, x2: 45, y2: 43, kind: 'lab', bldg: 'Block B', door: 'w' },
-          { name: 'Bridge Landing', code: 'LANDING', x1: 39, y1: 44, x2: 45.5, y2: 50, kind: 'circ', bldg: 'Block B', open: true },
-          { name: '🛗 Lift', code: 'B-LIFT', x1: 19, y1: 56, x2: 22, y2: 59, kind: 'circ', bldg: 'Block B', door: 's' },
-          { name: '🪜 Stairs', code: 'B-CORE', x1: 22.5, y1: 56, x2: 25.5, y2: 59, kind: 'circ', bldg: 'Block B', door: 's' },
-          { name: '🪜 NW Stairs', code: 'B-NW', x1: 17, y1: 61, x2: 20, y2: 65, kind: 'circ', bldg: 'Block B', door: 'e' },
-          { name: '🪜 East Stairs', code: 'B-EAST', x1: 28, y1: 56, x2: 33, y2: 64.5, kind: 'circ', bldg: 'Block B', door: 's' },
-          { name: 'Toilets B3', code: 'B3 WC', x1: 35, y1: 56, x2: 44, y2: 64.5, kind: 'toilet', bldg: 'Block B', door: 's' },
-          { name: 'Bridge B3 ↔ A2', code: 'LINK', x1: 46, y1: 44, x2: 56, y2: 50, kind: 'bridge', bldg: 'Bridge', open: true, bridgeTo: 'A2' },
+          { name: '🪜 NW Stairs', code: 'B-NW', x1: 21.0, y1: 58.0, x2: 26.0, y2: 63.0, kind: 'circ', bldg: 'Block B', door: 's' },
+          { name: 'Toilet', code: 'B3 WC', x1: 30.5, y1: 57.0, x2: 35.0, y2: 63.0, kind: 'toilet', bldg: 'Block B', door: 'w' },
+          { name: 'Stroustrup Lab 2', code: 'SL2', x1: 30.5, y1: 48.0, x2: 35.0, y2: 56.5, kind: 'lab', bldg: 'Block B', door: 'w' },
+          { name: 'Stroustrup Lab 1', code: 'SL1', x1: 30.5, y1: 41.5, x2: 40.5, y2: 47.5, kind: 'lab', bldg: 'Block B', door: 'w' },
+          { name: 'Bridge to Block A', code: 'LANDING', x1: 40.5, y1: 40.5, x2: 46.0, y2: 45.0, kind: 'circ', bldg: 'Block B', open: true },
+          { name: 'Bridge B3 ↔ A2', code: 'LINK', x1: 46.0, y1: 40.5, x2: 56.0, y2: 45.0, kind: 'bridge', bldg: 'Bridge', open: true, bridgeTo: 'A2' },
+          { name: '🪜 East Stairs', code: 'B-EAST', x1: 41.0, y1: 36.0, x2: 47.0, y2: 40.0, kind: 'circ', bldg: 'Block B', door: 'w' },
+          { name: '🛗 Lift', code: 'B-LIFT', x1: 20.5, y1: 30.5, x2: 25.0, y2: 34.5, kind: 'circ', bldg: 'Block B', door: 'n' },
+          { name: '🪜 Stairs', code: 'B-CORE', x1: 26.0, y1: 30.5, x2: 31.0, y2: 35.0, kind: 'circ', bldg: 'Block B', door: 'n' },
         ],
       },
       A1: {
@@ -901,46 +904,56 @@
         slab: { x1: 56, y1: 16, x2: 88, y2: 56 },
         trees: [],
         rooms: [
-          { name: 'Toilets (Front)', code: 'A1 WC', x1: 57, y1: 18, x2: 63, y2: 26, kind: 'toilet', bldg: 'Block A', door: 'e' },
-          { name: 'Main Entrance', code: 'LOBBY', x1: 64, y1: 17, x2: 74, y2: 26, kind: 'circ', bldg: 'Block A', open: true },
-          { name: 'The Cube', code: 'SOCIAL', x1: 76, y1: 17, x2: 87, y2: 29, kind: 'social', bldg: 'Block A', door: 'w' },
-          { name: '🪜 Core Stairs', code: 'A-CORE', x1: 69, y1: 26.5, x2: 73, y2: 30, kind: 'circ', bldg: 'Block A', door: 's' },
-          { name: 'Bilik Kuliah 1', code: 'BK1', x1: 57, y1: 34, x2: 68, y2: 54.5, kind: 'lecture', bldg: 'Block A', door: 'e' },
-          { name: 'Central Lobby', code: 'FOYER', x1: 68.5, y1: 34, x2: 74.5, y2: 46, kind: 'circ', bldg: 'Block A', open: true },
-          { name: 'General Office', code: 'ADMIN', x1: 75, y1: 34, x2: 87, y2: 54.5, kind: 'office', bldg: 'Block A', door: 'w' },
+          { name: "Ladies' Toilet", code: 'A1 WC', x1: 57.0, y1: 17.5, x2: 61.5, y2: 26.0, kind: 'toilet', bldg: 'Block A', door: 'n' },
+          { name: "Ladies' Toilet", code: 'A1 WC-2', x1: 61.8, y1: 17.5, x2: 66.5, y2: 25.5, kind: 'toilet', bldg: 'Block A', door: 'n' },
+          { name: 'Main Entrance', code: 'LOBBY', x1: 67.5, y1: 17.5, x2: 77.5, y2: 25.0, kind: 'circ', bldg: 'Block A', open: true },
+          { name: '🪜 Stairs', code: 'A-CORE', x1: 67.5, y1: 25.5, x2: 77.5, y2: 31.5, kind: 'circ', bldg: 'Block A', door: 'n' },
+          { name: 'The Cube', code: 'SOCIAL', x1: 78.5, y1: 25.0, x2: 87.5, y2: 39.5, kind: 'social', bldg: 'Block A', door: 'w' },
+          { name: 'Exit', code: 'A1 EXIT', x1: 78.5, y1: 40.0, x2: 87.5, y2: 43.5, kind: 'circ', bldg: 'Block A', open: true },
+          { name: 'Bilik Kuliah 1', code: 'BK1', x1: 57.0, y1: 26.5, x2: 66.5, y2: 40.0, kind: 'lecture', bldg: 'Block A', door: 'e' },
+          { name: 'Exit (to Block B)', code: 'A1 LINK', x1: 56.0, y1: 40.5, x2: 66.5, y2: 43.5, kind: 'circ', bldg: 'Block A', open: true },
+          { name: 'Lobby', code: 'FOYER', x1: 67.0, y1: 32.0, x2: 77.5, y2: 46.5, kind: 'circ', bldg: 'Block A', open: true },
+          { name: 'Office', code: 'ADMIN-W', x1: 57.0, y1: 44.0, x2: 66.5, y2: 55.0, kind: 'office', bldg: 'Block A', door: 's' },
+          { name: 'Office', code: 'ADMIN', x1: 67.0, y1: 47.0, x2: 78.0, y2: 55.0, kind: 'office', bldg: 'Block A', door: 's' },
+          { name: 'Office', code: 'ADMIN-E', x1: 78.5, y1: 44.0, x2: 87.5, y2: 55.0, kind: 'office', bldg: 'Block A', door: 's' },
         ],
       },
       A2: {
         baseGround: 2.87, localLevel: 1, block: 'Block A', label: 'Level 2',
-        slab: { x1: 56, y1: 16, x2: 88, y2: 56, hole: { x1: 67, y1: 31, x2: 76, y2: 42 } },
+        slab: { x1: 56, y1: 16, x2: 88, y2: 56, hole: { x1: 68, y1: 31, x2: 75.5, y2: 39.5 } },
         trees: [],
         rooms: [
-          { name: 'CCNA Lab', code: 'CCNA', x1: 57, y1: 17, x2: 69, y2: 27.5, kind: 'lab', bldg: 'Block A', door: 'n' },
-          { name: 'Makmal Mikro 1', code: 'MM1', x1: 71, y1: 17, x2: 87, y2: 27.5, kind: 'lab', bldg: 'Block A', door: 'n' },
-          { name: '🪜 Core Stairs', code: 'A-CORE', x1: 69.5, y1: 27.5, x2: 73.5, y2: 30.5, kind: 'circ', bldg: 'Block A', door: 's' },
-          { name: 'Makmal Lanjutan', code: 'ML', x1: 57, y1: 31, x2: 64.5, y2: 42, kind: 'lab', bldg: 'Block A', door: 'e' },
-          { name: 'MM 2 / CTRL', code: 'MM2', x1: 78.5, y1: 31, x2: 87, y2: 43, kind: 'lab', bldg: 'Block A', door: 'w' },
-          { name: 'Bridge Landing', code: 'A2 LINK', x1: 56.5, y1: 44, x2: 61, y2: 49, kind: 'circ', bldg: 'Block A', open: true },
-          { name: '🪜 West Stairs', code: 'A-WEST', x1: 57, y1: 50, x2: 61, y2: 54.5, kind: 'circ', bldg: 'Block A', door: 'e' },
-          { name: 'Ladies WC & Surau', code: 'A2 WC', x1: 66, y1: 46.5, x2: 75, y2: 54.5, kind: 'toilet', bldg: 'Block A', door: 's' },
-          { name: 'PG Lounge', code: 'SOCIAL', x1: 76.5, y1: 46.5, x2: 83, y2: 54.5, kind: 'social', bldg: 'Block A', door: 's' },
-          { name: '🪜 East Stairs', code: 'A-EAST', x1: 83.5, y1: 46.5, x2: 87, y2: 54.5, kind: 'circ', bldg: 'Block A', door: 'w' },
+          { name: 'CCNA Lab', code: 'CCNA', x1: 57.0, y1: 44.5, x2: 66.5, y2: 55.0, kind: 'lab', bldg: 'Block A', door: 's' },
+          { name: 'Makmal Mikro 2', code: 'MM2', x1: 67.5, y1: 45.5, x2: 71.8, y2: 55.0, kind: 'lab', bldg: 'Block A', door: 's' },
+          { name: 'Makmal Mikro 2', code: 'MM2-B', x1: 72.2, y1: 45.5, x2: 76.5, y2: 55.0, kind: 'lab', bldg: 'Block A', door: 's' },
+          { name: 'Makmal Mikro 1', code: 'MM1', x1: 77.5, y1: 44.5, x2: 87.5, y2: 55.0, kind: 'lab', bldg: 'Block A', door: 's' },
+          { name: 'Bridge Landing', code: 'A2 LINK', x1: 56.5, y1: 40.0, x2: 65.5, y2: 44.0, kind: 'circ', bldg: 'Block A', open: true },
+          { name: '🪜 Stairs', code: 'A-WEST', x1: 55.0, y1: 35.5, x2: 57.5, y2: 40.0, kind: 'circ', bldg: 'Block A', door: 'e' },
+          { name: 'Postgraduate Lounge', code: 'SOCIAL', x1: 57.5, y1: 26.0, x2: 65.5, y2: 39.5, kind: 'social', bldg: 'Block A', door: 'e' },
+          { name: "Ladies' Toilet", code: 'A2 WC', x1: 57.0, y1: 22.5, x2: 61.5, y2: 25.5, kind: 'toilet', bldg: 'Block A', door: 'e' },
+          { name: 'Surau (Ladies)', code: 'SURAU', x1: 57.0, y1: 17.5, x2: 63.0, y2: 22.0, kind: 'toilet', bldg: 'Block A', door: 'e' },
+          { name: '🪜 Stairs', code: 'A-CORE', x1: 69.5, y1: 24.5, x2: 74.0, y2: 29.5, kind: 'circ', bldg: 'Block A', door: 'n' },
+          { name: 'Foyer', code: 'A2 FOYER', x1: 67.5, y1: 17.5, x2: 76.0, y2: 24.0, kind: 'circ', bldg: 'Block A', open: true },
+          { name: '🪜 Stairs', code: 'A-EAST', x1: 87.5, y1: 37.5, x2: 90.5, y2: 43.5, kind: 'circ', bldg: 'Block A', door: 'w' },
+          { name: 'Computer Technology Research Lab', code: 'CTRL', x1: 77.5, y1: 17.0, x2: 87.5, y2: 37.0, kind: 'lab', bldg: 'Block A', door: 'w' },
         ],
       },
       A3: {
         baseGround: 2.87, localLevel: 2, block: 'Block A', label: 'Level 3',
-        slab: { x1: 56, y1: 16, x2: 88, y2: 56, hole: { x1: 67, y1: 31, x2: 76, y2: 42 } },
+        slab: { x1: 56, y1: 16, x2: 88, y2: 56, hole: { x1: 68.5, y1: 31, x2: 76.5, y2: 39.5 } },
         trees: [],
         rooms: [
-          { name: 'Seminar Room 1', code: 'BS1', x1: 57, y1: 17, x2: 69, y2: 27.5, kind: 'lecture', bldg: 'Block A', door: 'n' },
-          { name: 'Seminar Room 2', code: 'BS2', x1: 71, y1: 17, x2: 87, y2: 27.5, kind: 'lecture', bldg: 'Block A', door: 'n' },
-          { name: '🪜 Core Stairs', code: 'A-CORE', x1: 69.5, y1: 27.5, x2: 73.5, y2: 30.5, kind: 'circ', bldg: 'Block A', door: 's' },
-          { name: 'Bilik Kuliah 2', code: 'BK2', x1: 57, y1: 31, x2: 64.5, y2: 43, kind: 'lecture', bldg: 'Block A', door: 'e' },
-          { name: "Lecturer's Rooms", code: 'STAFF', x1: 78.5, y1: 31, x2: 87, y2: 45, kind: 'office', bldg: 'Block A', door: 'w' },
-          { name: '🪜 West Stairs', code: 'A-WEST', x1: 57, y1: 46.5, x2: 61, y2: 54.5, kind: 'circ', bldg: 'Block A', door: 'e' },
-          { name: 'Mens WC & Surau', code: 'A3 WC', x1: 62, y1: 46.5, x2: 71, y2: 54.5, kind: 'toilet', bldg: 'Block A', door: 's' },
-          { name: "Dean's Office", code: 'OFFICE', x1: 72.5, y1: 46.5, x2: 83, y2: 54.5, kind: 'office', bldg: 'Block A', door: 's' },
-          { name: '🪜 East Stairs', code: 'A-EAST', x1: 83.5, y1: 46.5, x2: 87, y2: 54.5, kind: 'circ', bldg: 'Block A', door: 'w' },
+          { name: "Lecturer's Room", code: 'STAFF-N', x1: 57.0, y1: 50.5, x2: 87.5, y2: 55.5, kind: 'office', bldg: 'Block A', door: 's' },
+          { name: "Lecturer's Room", code: 'STAFF-W', x1: 57.0, y1: 25.0, x2: 63.0, y2: 49.5, kind: 'office', bldg: 'Block A', door: 'e' },
+          { name: "Men's Toilet", code: 'A3 WC', x1: 57.0, y1: 21.5, x2: 61.0, y2: 24.5, kind: 'toilet', bldg: 'Block A', door: 'e' },
+          { name: 'Surau (Mens)', code: 'SURAU-M', x1: 57.0, y1: 17.0, x2: 63.5, y2: 21.0, kind: 'toilet', bldg: 'Block A', door: 'e' },
+          { name: 'Seminar Room 1', code: 'BS1', x1: 70.5, y1: 24.0, x2: 77.5, y2: 29.5, kind: 'lecture', bldg: 'Block A', door: 'w' },
+          { name: 'Foyer', code: 'A3 FOYER', x1: 64.5, y1: 17.0, x2: 78.5, y2: 23.5, kind: 'circ', bldg: 'Block A', open: true },
+          { name: "Lecturer's Room", code: 'STAFF-NE', x1: 80.5, y1: 45.5, x2: 87.5, y2: 49.5, kind: 'office', bldg: 'Block A', door: 'w' },
+          { name: 'Seminar Room 2', code: 'BS2', x1: 80.5, y1: 33.0, x2: 85.2, y2: 45.0, kind: 'lecture', bldg: 'Block A', door: 'w' },
+          { name: 'Office', code: 'STAFF-M', x1: 85.5, y1: 33.0, x2: 87.5, y2: 45.0, kind: 'office', bldg: 'Block A', door: 'w' },
+          { name: "Lecturer's Room", code: 'STAFF-SE', x1: 80.5, y1: 25.0, x2: 87.5, y2: 32.5, kind: 'office', bldg: 'Block A', door: 'w' },
+          { name: 'Bilik Kuliah 2', code: 'BK2', x1: 79.0, y1: 17.0, x2: 88.0, y2: 24.5, kind: 'lecture', bldg: 'Block A', door: 'n' },
         ],
       },
     };
@@ -1301,7 +1314,7 @@
       addArcWedge(12.4, 15.1, 94, 125, 1.4, tileMats.lecture, 'DK2 Annex', 'DK2-A');
       addArcWedge(12.4, 15.1, 127, 158, 1.4, tileMats.lecture, 'Tutorial A', 'T-A');
       addArcWedge(12.4, 15.1, 160, 199, 1.4, tileMats.service, 'AV Control', 'AV');
-      addArcWedge(12.4, 15.1, 201, 232, 1.4, tileMats.lecture, 'Tutorial B', 'T-B');
+      addArcWedge(12.4, 15.1, 201, 232, 1.4, tileMats.lecture, 'Bilik Tutorial 3', 'BT3');
       addArcWedge(12.4, 15.1, 234, 266, 1.4, tileMats.lecture, 'DK1 Annex', 'DK1-A');
       return group;
     }
@@ -1367,6 +1380,10 @@
     }
 
     function addHollowRoom(group, r, yBase, fk) {
+      if (r.bridgeTo) {
+        addDiagonalCoveredLink(group, r.x1, (r.y1 + r.y2) / 2, r.x2, (r.y1 + r.y2) / 2, r.y2 - r.y1, fk, r.bridgeTo, yBase, r.name, r.code, false);
+        return;
+      }
       const tileMat = tileMats[r.kind] || tileMats.office;
       const tile = addBox(group, r.x1, r.y1, r.x2, r.y2, yBase, 0.16, tileMat);
       if (tile) {
@@ -1377,38 +1394,6 @@
         tile.userData.bldg = r.bldg;
         clickableMeshes.push(tile);
         hoverMeshes.push(tile);
-        if (r.bridgeTo) {
-          for (const side of [-0.48, 0.48]) {
-            const rail = new THREE.Mesh(unitBoxGeo, postMat);
-            rail.scale.set(1, 3.5, 0.03);
-            rail.position.set(0, 2.25, side);
-            rail.castShadow = true;
-            tile.add(rail);
-          }
-          for (const px of [-0.46, 0.46]) {
-            for (const pz of [-0.46, 0.46]) {
-              const post = new THREE.Mesh(unitBoxGeo, postMat);
-              post.scale.set(0.025, 15.0, 0.04);
-              post.position.set(px, 8.0, pz);
-              post.castShadow = true;
-              tile.add(post);
-            }
-          }
-          const canopy = new THREE.Mesh(unitBoxGeo, canopyMat);
-          canopy.scale.set(1, 1.0, 1.04);
-          canopy.position.set(0, 15.5, 0);
-          canopy.castShadow = true;
-          canopy.receiveShadow = true;
-          tile.add(canopy);
-          dynamicBridges.push({
-            mesh: tile,
-            fromFk: fk,
-            toFk: r.bridgeTo,
-            dx: r.x2 - r.x1,
-            dz: r.y2 - r.y1,
-            baseOffset: yBase,
-          });
-        }
       }
       if (r.open) return;
 
@@ -1445,7 +1430,7 @@
       }
     }
 
-    function addDiagonalCoveredLink(group, x1, y1, x2, y2, width, fromFk, toFk, yBase, name, code) {
+    function addDiagonalCoveredLink(group, x1, y1, x2, y2, width, fromFk, toFk, yBase, name, code, createLabel = true) {
       const dx = x2 - x1;
       const dyPlan = y2 - y1;
       const horizLen = Math.hypot(dx, dyPlan);
@@ -1469,6 +1454,7 @@
       hoverMeshes.push(deck);
       pivot.add(deck);
 
+      const parapets = [];
       for (const sideZ of [-(width / 2 - 0.09), width / 2 - 0.09]) {
         const parapet = new THREE.Mesh(unitBoxGeo, wallMat);
         parapet.scale.set(horizLen, 0.72, 0.18);
@@ -1476,14 +1462,17 @@
         parapet.castShadow = true;
         parapet.receiveShadow = true;
         pivot.add(parapet);
+        parapets.push(parapet);
       }
-      for (const px of [-(horizLen / 2 - 0.5), horizLen / 2 - 0.5]) {
+      const posts = [];
+      for (const sideSign of [-1, 1]) {
         for (const pz of [-(width / 2 - 0.14), width / 2 - 0.14]) {
           const post = new THREE.Mesh(unitBoxGeo, postMat);
           post.scale.set(0.22, 2.3, 0.22);
-          post.position.set(px, 1.23, pz);
+          post.position.set(sideSign * (horizLen / 2 - 0.5), 1.23, pz);
           post.castShadow = true;
           pivot.add(post);
+          posts.push({ mesh: post, sideSign });
         }
       }
       const roof = new THREE.Mesh(unitBoxGeo, canopyMat);
@@ -1495,34 +1484,41 @@
 
       group.add(pivot);
       dynamicBridges.push({
-        isDiagonal: true,
         pivot,
+        deck,
+        parapets,
+        posts,
+        roof,
         fromFk,
         toFk,
         horizLen,
         baseOffset: yBase,
       });
 
-      const div = makeRoomPill(name, code);
-      labelItems.push({
-        fk: fromFk,
-        div,
-        localPos: new THREE.Vector3((x1 + x2) / 2, 3.35, 70 - (y1 + y2) / 2),
-      });
+      if (createLabel) {
+        const div = makeRoomPill(name, code);
+        labelItems.push({
+          fk: fromFk,
+          div,
+          localPos: new THREE.Vector3((x1 + x2) / 2, 3.35, 70 - (y1 + y2) / 2),
+        });
+      }
     }
 
     function updateBridges() {
       dynamicBridges.forEach(b => {
         const dy = floorElevation(b.toFk) - floorElevation(b.fromFk);
-        if (b.isDiagonal) {
-          b.pivot.position.y = b.baseOffset + 0.08 + dy / 2;
-          b.pivot.rotation.z = Math.atan2(dy, b.horizLen);
-          b.pivot.scale.x = Math.hypot(b.horizLen, dy) / b.horizLen;
-        } else {
-          b.mesh.position.y = b.baseOffset + 0.08 + dy / 2;
-          b.mesh.rotation.z = Math.atan2(dy, b.dx);
-          b.mesh.scale.set(Math.hypot(b.dx, dy), 0.16, b.dz);
-        }
+        const slope = Math.atan2(dy, b.horizLen);
+        const span = Math.hypot(b.horizLen, dy);
+        b.pivot.position.y = b.baseOffset + 0.08 + dy / 2;
+        b.pivot.rotation.z = slope;
+        b.deck.scale.x = span;
+        b.parapets.forEach(p => { p.scale.x = span; });
+        b.roof.scale.x = span + 0.4;
+        b.posts.forEach(({ mesh, sideSign }) => {
+          mesh.position.x = sideSign * (span / 2 - 0.5);
+          mesh.rotation.z = -slope;
+        });
       });
     }
 
@@ -1729,7 +1725,7 @@
         scene.add(g);
       });
       if (floorGroups.B1) {
-        addDiagonalCoveredLink(floorGroups.B1, 46, 40, 56, 32, 3.8, 'B1', 'A1', 0.55, 'Link B1 ↔ A1', 'COVERED WALK');
+        addDiagonalCoveredLink(floorGroups.B1, 46, 48.5, 56, 42, 3.6, 'B1', 'A1', 0.55, 'Link B1 ↔ A1', 'COVERED WALK');
       }
       syncVisibility();
       rebuildPins();

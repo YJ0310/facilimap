@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FaciliMap — FCSIT Campus Facility Finder</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Top App Header -->
+  <header class="app-header">
+    <div class="brand-group">
+      <a href="#map" class="brand-logo" data-view-link="map" aria-label="FaciliMap Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10Z" />
+            <circle cx="12" cy="11" r="2.2" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+        <span class="brand-name">FaciliMap</span>
+      </a>
+      <span class="campus-badge">FCSIT · UM</span>
+    </div>
+
+    <!-- Search Bar (Foundation for T18 Live Keyword Search) -->
+    <div class="search-wrap" role="search">
+      <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+      </svg>
+      <input
+        id="search-input"
+        class="search-input"
+        type="search"
+        maxlength="200"
+        placeholder="Search facility, building, or floor..."
+        aria-label="Search facility, building, or floor"
+        aria-describedby="results-summary"
+        autocomplete="off"
+      />
+      <span id="search-spinner" class="spinner-ring spinner-ring-sm search-spinner" aria-hidden="true" hidden></span>
+      <button
+        id="search-clear-btn"
+        class="search-clear-btn"
+        type="button"
+        aria-label="Clear search"
+        hidden
+      >
+        &times;
+      </button>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <nav class="desktop-nav" aria-label="Primary Navigation">
+      <button type="button" class="nav-btn is-active" data-view-target="map" aria-current="page">Map</button>
+      <button type="button" class="nav-btn" data-view-target="report">Report Issue</button>
+      <button type="button" class="nav-btn" data-view-target="my-reports">My Reports</button>
+      <button type="button" class="nav-btn" data-view-target="admin">Admin Dashboard</button>
+    </nav>
+
+    <span id="status-pill" class="status-pill" title="Frontend Leaflet & OSM Base">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="status-pill-text">OSM Ready</span>
+    </span>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="app-main">
+    <!-- Screen 1: Map View -->
+    <section id="view-map" class="view-section view-map is-active" aria-label="Campus Map View">
+      <!-- Desktop Sidebar / Mobile Collapsible Bottom Sheet -->
+      <aside id="facility-panel" class="facility-panel" aria-label="Facility Filters and Results">
+        <button
+          id="sheet-toggle-btn"
+          class="sheet-handle-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="facility-panel-body"
+          aria-label="Toggle facility list panel"
+        >
+          <span class="sheet-handle-bar" aria-hidden="true"></span>
+          <span class="sheet-peek-row">
+            <span id="sheet-peek-title" class="sheet-peek-title">FCSIT Campus Map</span>
+            <span class="sheet-peek-hint">Tap to expand</span>
+          </span>
+        </button>
+
+        <div id="facility-panel-body" class="facility-panel-body">
+          <div class="panel-section">
+            <h2 class="panel-heading">Category Filters</h2>
+            <div id="category-chips" class="category-chips" role="group" aria-label="Facility category filters">
+              <button type="button" class="chip-btn is-active" data-category="all" aria-pressed="true">
+                All
+              </button>
+              <button type="button" class="chip-btn chip-motorcycle" data-category="motorcycle_parking" aria-pressed="false">
+                <svg viewBox="0 0 22 22" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <circle cx="5.5" cy="14" r="3" />
+                  <circle cx="16.5" cy="14" r="3" />
+                  <path d="M5.5 14h3.5l3-5.5h3.5l1 5.5M10 8.5l-2-2M14 6.5h2.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                Motorcycle Parking
+              </button>
+              <button type="button" class="chip-btn chip-water" data-category="water_dispenser" aria-pressed="false">
+                <svg viewBox="0 0 22 22" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M11 3.5S5.5 10 5.5 13.5a5.5 5.5 0 0 0 11 0C16.5 10 11 3.5 11 3.5Z" stroke-linejoin="round" />
+                </svg>
+                Water Dispenser
+              </button>
+              <button type="button" class="chip-btn chip-toilet" data-category="toilet" aria-pressed="false">
+                <svg viewBox="0 0 22 22" width="15" height="15" fill="currentColor" aria-hidden="true">
+                  <circle cx="7.5" cy="5.5" r="1.6" />
+                  <path d="M5.5 9.5A1.5 1.5 0 0 1 7 8h1a1.5 1.5 0 0 1 1.5 1.5V13h-1v5h-2v-5h-1V9.5Z" />
+                  <circle cx="14.5" cy="5.5" r="1.6" />
+                  <path d="M12.7 8.5c.2-.4.7-.5 1.8-.5s1.6.1 1.8.5l1 5.5h-1.6v4h-2.4v-4h-1.6l1-5.5Z" />
+                </svg>
+                Toilet
+              </button>
+            </div>
+          </div>
+
+          <div class="results-bar">
+            <span id="results-summary" class="results-summary">FCSIT Map ready (3.1282, 101.6506)</span>
+          </div>
+
+          <div id="facility-list" class="facility-list">
+            <div id="facility-list-loading" class="list-loading-banner" role="status" aria-live="polite" hidden>
+              <span class="spinner-ring" aria-hidden="true"></span>
+              <span>Loading FCSIT facilities...</span>
+            </div>
+            <div id="empty-state-card" class="empty-state-card">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10Z" />
+                  <circle cx="12" cy="11" r="2.2" />
+                </svg>
+              </div>
+              <h3 id="empty-state-title" class="empty-title">No matching facilities</h3>
+              <p id="empty-state-desc" class="empty-desc">
+                Try adjusting your search keywords or category filter.
+              </p>
+              <button id="btn-reset-filters" class="btn btn-secondary btn-sm" type="button" hidden>
+                Reset Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Interactive Map Stage -->
+      <div class="map-stage">
+        <div id="map-mode-switcher" class="map-mode-switcher" role="group" aria-label="Map view mode switcher">
+          <button
+            id="btn-mode-2d"
+            class="mode-switch-btn is-active"
+            type="button"
+            data-map-mode="2d"
+            aria-pressed="true"
+            title="Switch to 2D OpenStreetMap (Leaflet backup)"
+          >
+            2D Map
+          </button>
+          <button
+            id="btn-mode-3d"
+            class="mode-switch-btn"
+            type="button"
+            data-map-mode="3d"
+            aria-pressed="false"
+            title="Switch to interactive 3D FCSIT Floorplan"
+          >
+            3D Floorplan
+          </button>
+        </div>
+
+        <div id="map-2d-stage" class="map-2d-stage">
+          <div id="map" class="map-canvas" role="region" aria-label="FCSIT Campus OpenStreetMap"></div>
+
+          <div id="map-fallback" class="map-fallback" hidden>
+            <p class="map-fallback-title">Map library could not load</p>
+            <p class="map-fallback-desc">Check network access to the Leaflet CDN / OpenStreetMap tiles and reload.</p>
+          </div>
+
+          <div class="map-toolbar" role="group" aria-label="Map navigation controls">
+            <button
+              id="btn-center-map"
+              class="map-control-btn"
+              type="button"
+              title="Center map on FCSIT UM (3.1282, 101.6506)"
+              aria-label="Center map on FCSIT"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="7" />
+                <circle cx="12" cy="12" r="2" fill="currentColor" />
+                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round" />
+              </svg>
+              <span>Center FCSIT</span>
+            </button>
+
+            <button
+              id="btn-locate-me"
+              class="map-control-btn"
+              type="button"
+              title="Use my GPS location"
+              aria-label="Locate me"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polygon points="3 11 22 2 13 21 11 13 3 11" stroke-linejoin="round" />
+              </svg>
+              <span class="map-btn-label">My Location</span>
+            </button>
+          </div>
+
+          <div id="map-coords-pill" class="map-coords-pill" aria-live="polite">3.1282, 101.6506 · Z17</div>
+          <div id="map-legend" class="map-legend" aria-label="Facility Category Pin Legend">
+            <div class="legend-title">Pin Legend (T07)</div>
+            <div class="legend-items">
+              <span class="legend-item">
+                <span class="legend-dot legend-dot-motorcycle" aria-hidden="true"></span>
+                Motorcycle Parking
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot legend-dot-water" aria-hidden="true"></span>
+                Water Dispenser
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot legend-dot-toilet" aria-hidden="true"></span>
+                Toilet
+              </span>
+            </div>
+          </div>
+
+          <div id="pin-placement-bar" class="pin-placement-bar" role="region" aria-label="2D Issue Pin Placement" hidden>
+            <div class="pin-placement-meta">
+              <strong id="pin-placement-title">2D Issue Pin Placement — drag pin or tap map</strong>
+              <code id="pin-placement-coords">3.12820, 101.65060</code>
+            </div>
+            <div class="pin-placement-actions">
+              <button id="btn-pin-confirm" type="button" class="btn btn-primary btn-xs">
+                Use Pin &amp; Open Report Form
+              </button>
+              <button id="btn-pin-cancel" type="button" class="btn btn-secondary btn-xs">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="map-3d-stage" class="map-3d-stage" hidden>
+          <div class="map-3d-actions" role="group" aria-label="3D Floorplan actions">
+            <button
+              id="btn-reload-3d"
+              class="map-control-btn"
+              type="button"
+              title="Reload 3D Floorplan view"
+            >
+              Reload 3D
+            </button>
+            <a
+              class="map-control-btn map-3d-open-link"
+              href="./3d-floorplan.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open 3D Floorplan in a standalone tab"
+            >
+              Full Tab
+            </a>
+            <button
+              id="btn-3d-back-2d"
+              class="map-control-btn"
+              type="button"
+              title="Return to 2D Leaflet Map backup"
+            >
+              Back to 2D
+            </button>
+          </div>
+
+          <iframe
+            id="floorplan-3d-frame"
+            class="floorplan-3d-frame"
+            title="FaciliMap FCSIT 3D Floorplan"
+            loading="lazy"
+          ></iframe>
+
+          <div id="map-3d-loading" class="map-3d-overlay" role="status" aria-live="polite" hidden>
+            <span class="spinner-ring spinner-ring-lg" aria-hidden="true"></span>
+            <p class="map-3d-overlay-title">Loading 3D Floorplan...</p>
+            <p class="map-3d-overlay-desc">Initializing interactive Three.js campus model for FCSIT.</p>
+          </div>
+
+          <div id="map-3d-fallback" class="map-3d-overlay" hidden>
+            <p class="map-3d-overlay-title">3D Floorplan Unavailable</p>
+            <p id="map-3d-fallback-reason" class="map-3d-overlay-desc">
+              WebGL or the 3D scene could not be initialized. Use the 2D Leaflet Map backup instead.
+            </p>
+            <button id="btn-3d-fallback-2d" class="btn btn-primary" type="button">
+              Switch to 2D Map Backup
+            </button>
+          </div>
+        </div>
+
+        <div id="map-toast" class="map-toast" role="status" aria-live="polite" hidden></div>
+
+        <button
+          id="btn-fab-report"
+          class="fab-report-btn"
+          type="button"
+          data-view-target="report"
+          aria-label="Report Facility Issue"
+        >
+          <span aria-hidden="true">+</span>
+          <span class="fab-label">Report Issue</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Screen 3: Report Issue Form & PDPA Notice (T36) -->
+    <section id="view-report" class="view-section report-view" aria-label="Report Issue View" hidden>
+      <div class="report-container">
+        <header class="admin-topbar">
+          <div>
+            <span class="placeholder-badge">Screen 3 &middot; T36 Report Form</span>
+            <h1>Report a Facility Issue</h1>
+            <p class="admin-subtitle">Submit maintenance alerts or broken facility reports around FCSIT, UM.</p>
+          </div>
+          <div class="admin-session-bar">
+            <span id="report-token-badge" class="admin-user-badge">Anonymous Reporter</span>
+            <button type="button" class="btn btn-secondary" data-view-target="map">&larr; Back to Map</button>
+          </div>
+        </header>
+
+        <div id="report-context-banner" class="report-context-banner" hidden></div>
+
+        <div class="report-grid">
+          <form id="report-form" class="report-card" novalidate>
+            <div id="report-feedback-banner" class="admin-feedback-banner" role="status" aria-live="polite" hidden></div>
+
+            <div class="form-field">
+              <label for="report-facility-select">Linked Facility (Optional)</label>
+              <select id="report-facility-select" class="admin-select">
+                <option value="">General FCSIT Area (No specific facility)</option>
+              </select>
+            </div>
+
+            <div id="report-location-field" class="form-field">
+              <label for="report-custom-location">Location in FCSIT Area <span aria-hidden="true">*</span></label>
+              <input id="report-custom-location" class="admin-input" type="text" maxlength="200"
+                placeholder="e.g., Block B Level 2 corridor" required />
+            </div>
+
+            <div class="form-field">
+              <div class="report-label-row">
+                <label for="report-description">Issue Description <span aria-hidden="true">*</span></label>
+                <span id="report-desc-counter" class="report-counter">0 / 1000</span>
+              </div>
+              <textarea
+                id="report-description"
+                class="admin-input report-textarea"
+                rows="4"
+                maxlength="1000"
+                placeholder="Describe the problem clearly (e.g., water dispenser tap leaking, block entrance lighting out)..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-field">
+              <div class="report-label-row">
+                <label>Issue Coordinates <span aria-hidden="true">*</span></label>
+                <span id="report-pin-coord-hint" class="report-counter">3.12820, 101.65060 (FCSIT default)</span>
+              </div>
+              <div class="report-coords-row">
+                <input
+                  id="report-lat-input"
+                  name="reported_lat"
+                  class="admin-input"
+                  type="number"
+                  step="any"
+                  min="-90"
+                  max="90"
+                  aria-label="Issue Latitude"
+                  required
+                />
+                <input
+                  id="report-lng-input"
+                  name="reported_lng"
+                  class="admin-input"
+                  type="number"
+                  step="any"
+                  min="-180"
+                  max="180"
+                  aria-label="Issue Longitude"
+                  required
+                />
+                <button id="btn-report-gps" type="button" class="btn btn-secondary">Use My GPS</button>
+                <button id="btn-report-reset-coords" type="button" class="btn btn-secondary">Center FCSIT</button>
+              </div>
+              <div id="report-pin-picker-slot" class="report-pin-slot">
+                <div class="report-pin-header">
+                  <span>Drag the 2D Leaflet marker or click anywhere on the map to adjust <code>reported_lat</code> / <code>reported_lng</code>.</span>
+                  <button id="btn-pick-on-full-map" type="button" class="btn btn-secondary btn-xs">
+                    Pick on Full 2D Map
+                  </button>
+                </div>
+                <div id="report-pin-map" class="report-pin-map" role="region" aria-label="2D Draggable Issue Pin Map"></div>
+                <div id="report-pin-fallback" class="report-pin-fallback" hidden>
+                  Interactive 2D pin map unavailable (Leaflet library could not load). Enter coordinates manually above.
+                </div>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="report-photo-input">Photo Attachment (Optional · JPG / PNG &le; 5 MB)</label>
+              <div class="photo-upload-box">
+                <input
+                  id="report-photo-input"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                />
+                <div id="report-photo-error" class="report-inline-error" role="alert" hidden></div>
+                <div id="report-photo-preview-wrap" class="photo-preview-card" hidden>
+                  <img id="report-photo-preview-img" class="photo-preview-thumb" alt="Selected issue photo preview" />
+                  <div class="photo-preview-info">
+                    <span id="report-photo-meta" class="photo-preview-meta"></span>
+                  </div>
+                </div>
+                <button id="btn-report-photo-clear" type="button" class="btn btn-secondary btn-xs" hidden>Remove Photo</button>
+              </div>
+            </div>
+
+            <div class="pdpa-notice-box" role="region" aria-label="PDPA 2010 Privacy Notice">
+              <strong>PDPA 2010 Privacy Notice (Act 709)</strong>
+              <p>
+                FaciliMap stores only your submitted issue description, campus coordinates, optional photo attachment, and a random anonymous browser UUID (<code>X-Reporter-Token</code>) solely for campus facility maintenance verification. Avoid capturing identifiable faces or sensitive personal items in uploaded photos.
+              </p>
+              <label class="pdpa-consent-row">
+                <input id="report-pdpa-consent" type="checkbox" required />
+                <span>I acknowledge the PDPA 2010 notice and consent to submit this facility issue report. <span aria-hidden="true">*</span></span>
+              </label>
+            </div>
+
+            <div class="report-submit-row">
+              <button id="btn-submit-report" type="submit" class="btn btn-primary" disabled>
+                Submit Issue Report
+              </button>
+              <button type="button" class="btn btn-secondary" data-view-target="map">
+                Cancel
+              </button>
+            </div>
+          </form>
+
+          <aside class="report-side-stack" aria-label="Recent report receipts">
+            <section class="report-card">
+              <h2>Session Submissions</h2>
+              <p class="admin-subtitle">Open My Reports to track submissions from this browser.</p>
+              <ul id="report-recent-list" class="report-recent-list"></ul>
+              <div id="report-recent-empty" class="admin-table-empty">
+                No reports submitted in this session yet.
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-my-reports" class="view-section report-view" aria-labelledby="my-reports-heading" hidden>
+      <div class="report-container">
+        <header class="admin-topbar">
+          <div>
+            <h1 id="my-reports-heading">My Reports</h1>
+            <p class="admin-subtitle">Track reports submitted from this browser.</p>
+          </div>
+          <button type="button" class="btn btn-primary" data-view-target="report">Submit a report</button>
+        </header>
+        <div class="my-reports-toolbar">
+          <label for="my-reports-filter">Status</label>
+          <select id="my-reports-filter" class="admin-select">
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="in_review">In Review</option>
+            <option value="resolved">Resolved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <button type="button" class="btn btn-secondary" id="my-reports-refresh">Refresh reports</button>
+        </div>
+        <p id="my-reports-feedback" class="admin-feedback-banner" role="status" hidden></p>
+        <ul id="my-reports-list" class="my-reports-list"></ul>
+      </div>
+    </section>
+
+    <!-- Screen 4: Admin Dashboard (T27) -->
+    <section id="view-admin" class="view-section admin-view" aria-label="Admin Dashboard View" hidden>
+      <div class="admin-container">
+        <header class="admin-topbar">
+          <div>
+            <span class="placeholder-badge">Screen 4 &middot; T27 Admin Portal</span>
+            <h1>Admin Dashboard</h1>
+            <p class="admin-subtitle">Manage FCSIT facilities, coordinates, and operational availability.</p>
+          </div>
+          <div class="admin-session-bar">
+            <span id="admin-user-badge" class="admin-user-badge">Not signed in</span>
+            <button id="btn-admin-open-login" type="button" class="btn btn-primary">
+              Admin Login
+            </button>
+            <button id="btn-admin-logout" type="button" class="btn btn-secondary" hidden>
+              Sign Out
+            </button>
+          </div>
+        </header>
+
+        <div id="admin-auth-gate" class="admin-auth-gate">
+          <h2>Administrator Sign-In Required</h2>
+          <p>Sign in with an administrator account (<code>USER.role = admin</code>) to add, update, or deactivate campus facilities.</p>
+          <div class="admin-gate-actions">
+            <button id="btn-admin-gate-login" type="button" class="btn btn-primary">
+              Open Admin Login
+            </button>
+            <button type="button" class="btn btn-secondary" data-view-target="map">
+              &larr; Return to Public Map
+            </button>
+          </div>
+        </div>
+
+        <div id="admin-workspace" class="admin-workspace" hidden>
+          <div id="admin-feedback-banner" class="admin-feedback-banner" role="status" aria-live="polite" hidden></div>
+
+          <section class="admin-kpi-grid" aria-label="Facility inventory summary">
+            <article class="kpi-card">
+              <span class="kpi-label">Total Facilities</span>
+              <strong id="kpi-total" class="kpi-value">0</strong>
+            </article>
+            <article class="kpi-card kpi-ok">
+              <span class="kpi-label">Operational</span>
+              <strong id="kpi-operational" class="kpi-value">0</strong>
+            </article>
+            <article class="kpi-card kpi-warn">
+              <span class="kpi-label">Maintenance</span>
+              <strong id="kpi-maintenance" class="kpi-value">0</strong>
+            </article>
+            <article class="kpi-card kpi-muted">
+              <span class="kpi-label">Inactive</span>
+              <strong id="kpi-inactive" class="kpi-value">0</strong>
+            </article>
+          </section>
+
+          <div class="admin-subtabs" role="tablist" aria-label="Admin sections">
+            <button
+              type="button"
+              class="admin-subtab-btn is-active"
+              role="tab"
+              aria-selected="true"
+              data-admin-tab="facilities"
+            >
+              Facilities CRUD
+            </button>
+            <button
+              type="button"
+              class="admin-subtab-btn"
+              role="tab"
+              aria-selected="false"
+              data-admin-tab="queue"
+            >
+              Review Queue
+              <span id="admin-queue-badge" class="admin-tab-badge" hidden>0</span>
+            </button>
+          </div>
+
+          <div id="admin-panel-facilities" class="admin-panel">
+            <div class="admin-toolbar">
+              <div class="admin-toolbar-filters">
+                <input
+                  id="admin-search-input"
+                  class="admin-input"
+                  type="search"
+                  placeholder="Search ID, facility name, building..."
+                  aria-label="Filter admin facilities table"
+                />
+                <select id="admin-filter-category" class="admin-select" aria-label="Filter by category">
+                  <option value="all">All Categories</option>
+                </select>
+                <select id="admin-filter-status" class="admin-select" aria-label="Filter by status">
+                  <option value="all">All Statuses</option>
+                  <option value="operational">Operational</option>
+                  <option value="maintenance">Maintenance</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+              <div class="admin-toolbar-actions">
+                <button id="btn-admin-refresh" type="button" class="btn btn-secondary">
+                  Refresh
+                </button>
+                <button id="btn-admin-add-facility" type="button" class="btn btn-primary">
+                  + Add Facility
+                </button>
+              </div>
+            </div>
+
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Facility</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Verified</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-facilities-tbody"></tbody>
+              </table>
+              <div id="admin-table-loading" class="admin-table-loading" role="status" aria-live="polite" hidden>
+                <span class="spinner-ring" aria-hidden="true"></span>
+                <span>Loading facility inventory...</span>
+              </div>
+              <div id="admin-table-empty" class="admin-table-empty" hidden>
+                <p id="admin-table-empty-text">No facilities match the current filter criteria.</p>
+                <button id="btn-admin-reset-filters" type="button" class="btn btn-secondary btn-xs" hidden>
+                  Reset Filters
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="admin-panel-queue" class="admin-panel" hidden>
+            <div id="admin-queue-feedback" class="admin-feedback-banner" role="status" aria-live="polite" hidden></div>
+
+            <div class="queue-counts-strip" aria-label="Review queue summary">
+              <span class="queue-count-pill">Pending: <strong id="queue-count-pending">0</strong></span>
+              <span class="queue-count-pill">In Review: <strong id="queue-count-in-review">0</strong></span>
+              <span class="queue-count-pill">Resolved: <strong id="queue-count-resolved">0</strong></span>
+              <span class="queue-count-pill">Rejected: <strong id="queue-count-rejected">0</strong></span>
+            </div>
+
+            <div class="admin-toolbar">
+              <div class="admin-toolbar-filters">
+                <input
+                  id="admin-queue-search"
+                  class="admin-input"
+                  type="search"
+                  placeholder="Search report ID, description, reporter..."
+                  aria-label="Filter review queue"
+                />
+                <select id="admin-queue-status-filter" class="admin-select" aria-label="Filter queue by status">
+                  <option value="all">All Statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="in_review">In Review</option>
+                  <option value="resolved">Resolved</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+              </div>
+              <div class="admin-toolbar-actions">
+                <button id="btn-admin-queue-refresh" type="button" class="btn btn-secondary">
+                  Refresh Queue
+                </button>
+              </div>
+            </div>
+
+            <div id="admin-queue-list" class="admin-queue-list"></div>
+            <div id="admin-queue-empty" class="admin-table-empty" hidden>
+              No issue reports match the current queue filters.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Screen 2: Facility Detail Modal / Mobile Sheet (T26) -->
+  <div id="facility-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="modal-title">Facility Details</h2>
+          <div id="modal-header-meta" class="modal-header-meta"></div>
+        </div>
+        <button id="modal-close-btn" class="icon-close-btn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body">
+        <p>Loading facility details...</p>
+      </div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Screen 4 Modals: Admin Login, Facility CRUD & Soft-Delete (T27) -->
+  <div id="admin-login-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-login-title" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="admin-login-title">Admin Sign-In</h2>
+          <p class="modal-subtitle">Authenticate via JWT to unlock Facility CRUD controls.</p>
+        </div>
+        <button id="admin-login-close-btn" class="icon-close-btn" type="button" aria-label="Close login modal">&times;</button>
+      </div>
+      <form id="admin-login-form" class="modal-form">
+        <div class="modal-body">
+          <div id="admin-login-error" class="admin-feedback-banner" role="alert" hidden></div>
+          <div class="form-field">
+            <label for="admin-login-email">Admin Email</label>
+            <input
+              id="admin-login-email"
+              class="admin-input"
+              type="email"
+              autocomplete="username"
+              maxlength="254"
+              placeholder="admin@facilimap.local"
+              required
+            />
+          </div>
+          <div class="form-field">
+            <label for="admin-login-password">Password</label>
+            <input
+              id="admin-login-password"
+              class="admin-input"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Enter admin password"
+              required
+            />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="admin-login-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="admin-login-submit-btn" class="btn btn-primary" type="submit">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-facility-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-facility-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="admin-facility-modal-title">Add New Facility</h2>
+          <p class="modal-subtitle">Fields follow T08 / T22 schema (<code>last_verified_at</code> updates via Verify Now).</p>
+        </div>
+        <button id="admin-facility-close-btn" class="icon-close-btn" type="button" aria-label="Close facility form modal">&times;</button>
+      </div>
+      <form id="admin-facility-form" class="modal-form">
+        <div class="modal-body">
+          <div id="admin-facility-error" class="admin-feedback-banner" role="alert" hidden></div>
+          <div class="admin-form-grid">
+            <div class="form-field form-field-full">
+              <label for="admin-field-name">Facility Name <span aria-hidden="true">*</span></label>
+              <input id="admin-field-name" class="admin-input" type="text" maxlength="200" placeholder="e.g. Block A Water Dispenser (L1)" required />
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-category">Category <span aria-hidden="true">*</span></label>
+              <select id="admin-field-category" class="admin-select" required></select>
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-status">Status <span aria-hidden="true">*</span></label>
+              <select id="admin-field-status" class="admin-select" required>
+                <option value="operational">Operational</option>
+                <option value="maintenance">Maintenance</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-building">Building</label>
+              <input id="admin-field-building" class="admin-input" type="text" maxlength="200" placeholder="e.g. FCSIT Block A" />
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-floor">Floor</label>
+              <input id="admin-field-floor" class="admin-input" type="text" maxlength="200" placeholder="e.g. Level 1" />
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-lat">Latitude <span aria-hidden="true">*</span></label>
+              <input id="admin-field-lat" class="admin-input" type="number" step="any" min="-90" max="90" required />
+            </div>
+
+            <div class="form-field">
+              <label for="admin-field-lng">Longitude <span aria-hidden="true">*</span></label>
+              <input id="admin-field-lng" class="admin-input" type="number" step="any" min="-180" max="180" required />
+            </div>
+
+            <div class="form-field form-field-full">
+              <label for="admin-field-hours">Opening Hours</label>
+              <input id="admin-field-hours" class="admin-input" type="text" maxlength="200" placeholder="e.g. 07:00 – 22:00" />
+            </div>
+          </div>
+
+          <div id="admin-facility-verify-box" class="admin-verify-box is-unverified" hidden>
+            <div class="admin-verify-info">
+              <span class="admin-verify-label">On-Site Verification (<code>last_verified_at</code>)</span>
+              <span id="admin-facility-verified-status" class="admin-verify-status">Not yet verified</span>
+              <span id="admin-facility-verify-hint" class="admin-verify-hint">Stamps server UTC time only when you click Verify Now.</span>
+            </div>
+            <button id="admin-facility-verify-btn" class="btn btn-verify" type="button">
+              &#10003; Verify Now
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="admin-facility-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="admin-facility-submit-btn" class="btn btn-primary" type="submit">Create Facility</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-delete-title" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="admin-delete-title">Deactivate Facility?</h2>
+        </div>
+        <button id="admin-delete-close-btn" class="icon-close-btn" type="button" aria-label="Close deactivate modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="admin-delete-error" class="admin-feedback-banner" role="alert" hidden></div>
+        <p class="admin-delete-copy">
+          This performs a soft-delete so the record's status becomes <code>inactive</code> while keeping historical reports intact:
+        </p>
+        <p id="admin-delete-target" class="admin-delete-target"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="admin-delete-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="btn-confirm-delete-facility" class="btn btn-danger" type="button">Deactivate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 4 Modal: Authenticated Report Photo Preview (T39) -->
+  <div id="admin-photo-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-photo-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="admin-photo-title">Report Photo Evidence</h2>
+          <p class="modal-subtitle">Fetched via authenticated JWT media request with automatic object URL cleanup.</p>
+        </div>
+        <button id="admin-photo-close-btn" class="icon-close-btn" type="button" aria-label="Close photo preview">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="admin-photo-loading" class="detail-loading-banner" role="status" hidden>
+          Loading authenticated photo attachment...
+        </div>
+        <div id="admin-photo-error" class="admin-feedback-banner" role="alert" hidden></div>
+        <div class="admin-photo-stage">
+          <img id="admin-photo-img" class="admin-photo-img" alt="Submitted issue evidence" hidden />
+        </div>
+        <p id="admin-photo-caption" class="admin-photo-caption"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="admin-photo-done-btn" class="btn btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (T44) -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button type="button" class="mobile-nav-btn is-active" data-view-target="map" aria-current="page">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M9 18 3 21V6l6-3 6 3 6-3v15l-6 3-6-3Z" stroke-linejoin="round" />
+      </svg>
+      <span>Map</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-view-target="report">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 8v8M8 12h8" stroke-linecap="round" />
+      </svg>
+      <span>Report</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-view-target="my-reports">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round" />
+      </svg>
+      <span>My Reports</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-view-target="admin">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 20a8 8 0 0 1 16 0" stroke-linecap="round" />
+      </svg>
+      <span>Admin</span>
+    </button>
+  </nav>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

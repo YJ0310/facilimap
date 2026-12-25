@@ -110,3 +110,10 @@ Run the schema and seed scripts (once created in `T05`–`T13`) to initialize `d
 | **Ke Yifan** | `KY` | Data, Dictionary & QA |
 | **Li Kaichen** | `LK` | UI/UX & Frontend Leaflet |
 | **Lin Junxiao** | `LJ` | Backend API & SQLite DB |
+
+---
+
+## Acknowledgements & Attribution
+
+- **Base Map Data**: © OpenStreetMap contributors, available under the Open Database License (ODbL). Rendered using Leaflet.js (BSD 2-Clause License).
+- **3D Floorplan Reference**: The 3D floorplan layout was adapted/referenced from **FSKTM Floor Plan 3D Navigator** by **Yu Zhi Looi** (https://fsktm-floorplan.netlify.app), used with the author's written permission granted via email on 8 December 2026.

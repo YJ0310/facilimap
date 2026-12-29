@@ -718,6 +718,14 @@ a:focus-visible {
   backdrop-filter: blur(8px);
 }
 
+/* Align 2D/3D switcher top-left above the 3D iframe's collapsible 3D Controls pill */
+@media (min-width: 769px) {
+  .map-stage:has(.map-3d-stage:not([hidden])) .map-mode-switcher {
+    top: 14px;
+    left: 14px;
+  }
+}
+
 .mode-switch-btn {
   height: 30px;
   padding: 0 12px;

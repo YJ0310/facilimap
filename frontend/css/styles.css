@@ -625,8 +625,8 @@ a:focus-visible {
 
 .map-toolbar {
   position: absolute;
-  top: 12px;
-  left: 54px;
+  top: 64px;
+  left: 56px;
   z-index: 500;
   display: flex;
   align-items: center;
@@ -1348,6 +1348,22 @@ a:focus-visible {
   display: none;
 }
 
+.card-select-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.card-select-btn:focus-visible {
+  outline: 2px solid var(--accent-water);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* ==========================================================================
    Responsive Mobile Breakpoint (375px+ · T44)
    ========================================================================== */
@@ -1393,7 +1409,8 @@ a:focus-visible {
 
   .map-mode-switcher {
     top: 12px;
-    left: 12px;
+    left: 54px;
+    max-width: calc(100vw - 156px);
   }
 
   .mode-switch-btn {

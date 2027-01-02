@@ -409,9 +409,7 @@ function renderFacilityCards(visible, els) {
     const isSelected =
       state.selectedFacilityId != null && String(facility.facility_id) === String(state.selectedFacilityId);
 
-    const card = document.createElement('div');
-    card.role = 'button';
-    card.tabIndex = 0;
+    const card = document.createElement('article');
     card.className = `facility-card${isSelected ? ' is-selected' : ''}`;
     card.dataset.facilityId = String(facility.facility_id);
 
@@ -422,7 +420,7 @@ function renderFacilityCards(visible, els) {
 
     card.innerHTML = `
       <div class="facility-card-top">
-        <span class="facility-card-name">${nameHtml}</span>
+        <button type="button" class="facility-card-name card-select-btn">${nameHtml}</button>
         <span class="state-pill ${statusClass}">${escapeHtml(statusText)}</span>
       </div>
       <div class="facility-card-cat" style="color:${meta.textColor};">
@@ -438,12 +436,12 @@ function renderFacilityCards(visible, els) {
       </div>
     `;
 
-    card.addEventListener('click', () => selectFacility(facility.facility_id, els));
-    card.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        selectFacility(facility.facility_id, els);
-      }
+    card.addEventListener('click', (event) => {
+      if (event.target.closest('button')) return;
+      selectFacility(facility.facility_id, els);
+    });
+    card.querySelector('.card-select-btn')?.addEventListener('click', () => {
+      selectFacility(facility.facility_id, els);
     });
     card.querySelector('.card-details-link')?.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -590,6 +588,26 @@ async function loadFacilitiesFromApi(els) {
       state.isLoading = false;
       activeSearchController = null;
       renderFacilities(els);
+      if (state.mapMode === MAP_MODES.THREE_D && state.viewSwitcher) {
+        const visible = getVisibleFacilities();
+        state.viewSwitcher.postTo3D({
+          type: 'sync-facilities',
+          facilities: state.facilities,
+        });
+        const targetFacility =
+          state.selectedFacilityId != null
+            ? findFacilityById(state.selectedFacilityId)
+            : visible.length === 1 && sanitizeSearchQuery(state.searchQuery)
+              ? visible[0]
+              : null;
+        if (targetFacility) {
+          state.viewSwitcher.postTo3D({
+            type: 'select-facility',
+            facilityId: targetFacility.facility_id,
+            facility: targetFacility,
+          });
+        }
+      }
     }
   }
 }

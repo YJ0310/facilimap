@@ -166,6 +166,14 @@
       scrollbar-width: thin;
       scrollbar-color: var(--border) transparent;
     }
+    html.is-embedded .left-panel {
+      top: 66px;
+      max-height: calc(100vh - 80px);
+      max-height: calc(100dvh - 80px);
+    }
+    html.is-embedded .right-rail {
+      top: 66px;
+    }
     .panel-header {
       display: flex;
       justify-content: space-between;
@@ -545,16 +553,28 @@
         top: auto;
         bottom: 10px;
         left: 10px;
-        right: 10px;
+        right: 84px;
         width: auto;
         max-height: 58vh;
         max-height: 58dvh;
         padding: 10px 12px;
       }
+      html.is-embedded .left-panel {
+        top: auto;
+        bottom: 10px;
+        left: 10px;
+        right: 84px;
+        max-height: calc(100vh - 140px);
+        max-height: calc(100dvh - 140px);
+      }
+      .left-panel.collapsed {
+        right: 10px;
+      }
       .left-panel.collapsed .panel-body { display: none; }
       .panel-toggle-btn { display: inline-flex; }
       .panel-badge { display: none; }
       .right-rail { top: 10px; right: 10px; }
+      html.is-embedded .right-rail { top: 66px; right: 10px; }
       .pano-card {
         bottom: 78px;
         left: 10px;
@@ -572,12 +592,18 @@
         font-size: 11px;
         padding: 6px 10px;
       }
+      html.is-embedded .non-evac-banner {
+        top: 66px;
+      }
       .pins-empty-notice {
         top: 68px;
         left: 10px;
         right: 84px;
         transform: none;
         justify-content: space-between;
+      }
+      html.is-embedded .pins-empty-notice {
+        top: 128px;
       }
     }
 
@@ -781,6 +807,10 @@
       findRouteToFacility,
       normalizeFacilityStatus,
     } from './js/floorplan3dData.js';
+
+    if (window.self !== window.top) {
+      document.documentElement.classList.add('is-embedded');
+    }
 
     const STORAGE_KEY = 'facilimap_t11_pins_v1';
     const CATS = {

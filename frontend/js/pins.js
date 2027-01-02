@@ -214,6 +214,35 @@ export function createFacilityMarker(facility, { selected = false, onSelect, onO
   return marker;
 }
 
+function spreadOverlappingCoordinates(facilities = []) {
+  const THRESHOLD_DEG = 0.00012;
+  const SPREAD_RADIUS_DEG = 0.00009;
+  const groups = new Map();
+
+  facilities.forEach((facility, index) => {
+    const lat = Number(facility?.latitude);
+    const lng = Number(facility?.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    const key = `${Math.round(lat / THRESHOLD_DEG)}:${Math.round(lng / THRESHOLD_DEG)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ facility, index, lat, lng });
+  });
+
+  const offsets = new Map();
+  groups.forEach((items) => {
+    if (items.length <= 1) return;
+    items.forEach((item, i) => {
+      const angle = (2 * Math.PI * i) / items.length;
+      offsets.set(item.index, {
+        latitude: item.lat + Math.sin(angle) * SPREAD_RADIUS_DEG,
+        longitude: item.lng + Math.cos(angle) * SPREAD_RADIUS_DEG,
+      });
+    });
+  });
+
+  return offsets;
+}
+
 export function renderFacilityPins(facilityLayer, facilities = [], options = {}) {
   const markersById = new Map();
   if (!facilityLayer || typeof window.L !== 'object') {
@@ -222,10 +251,13 @@ export function renderFacilityPins(facilityLayer, facilities = [], options = {})
 
   facilityLayer.clearLayers();
   const { selectedFacilityId = null, onSelect, onOpenDetails } = options;
+  const spreadOffsets = spreadOverlappingCoordinates(facilities);
 
-  facilities.forEach((facility) => {
+  facilities.forEach((facility, index) => {
     const isSelected = selectedFacilityId != null && String(facility.facility_id) === String(selectedFacilityId);
-    const marker = createFacilityMarker(facility, {
+    const displayCoords = spreadOffsets.get(index);
+    const markerTarget = displayCoords ? { ...facility, ...displayCoords } : facility;
+    const marker = createFacilityMarker(markerTarget, {
       selected: isSelected,
       onSelect,
       onOpenDetails,
